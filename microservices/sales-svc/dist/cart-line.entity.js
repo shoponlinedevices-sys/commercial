@@ -11,6 +11,7 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.CartLineEntity = void 0;
 const typeorm_1 = require("typeorm");
+const cart_entity_1 = require("./cart.entity");
 let CartLineEntity = class CartLineEntity {
 };
 exports.CartLineEntity = CartLineEntity;
@@ -20,13 +21,13 @@ __decorate([
 ], CartLineEntity.prototype, "id", void 0);
 __decorate([
     (0, typeorm_1.Index)('idx_cart_id'),
-    (0, typeorm_1.Column)({ name: 'cartId' }),
+    (0, typeorm_1.Column)({ name: 'cartId', type: 'int' }),
     __metadata("design:type", Number)
 ], CartLineEntity.prototype, "cartId", void 0);
 __decorate([
-    (0, typeorm_1.ManyToOne)('CartEntity', { onDelete: 'CASCADE' }),
+    (0, typeorm_1.ManyToOne)(() => cart_entity_1.CartEntity, (cart) => cart.cartLines, { onDelete: 'CASCADE' }),
     (0, typeorm_1.JoinColumn)({ name: 'cartId' }),
-    __metadata("design:type", Object)
+    __metadata("design:type", cart_entity_1.CartEntity)
 ], CartLineEntity.prototype, "cart", void 0);
 __decorate([
     (0, typeorm_1.Index)('idx_product_id'),

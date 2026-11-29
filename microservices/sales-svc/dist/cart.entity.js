@@ -33,10 +33,7 @@ __decorate([
     __metadata("design:type", Number)
 ], CartEntity.prototype, "status", void 0);
 __decorate([
-    (0, typeorm_1.OneToMany)(() => cart_line_entity_1.CartLineEntity, (cartLine) => cartLine.cart, {
-        cascade: true,
-        eager: true,
-    }),
+    (0, typeorm_1.OneToMany)(() => cart_line_entity_1.CartLineEntity, (cartLine) => cartLine.cart),
     __metadata("design:type", Array)
 ], CartEntity.prototype, "cartLines", void 0);
 __decorate([

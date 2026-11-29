@@ -1,7 +1,8 @@
+import { CartEntity } from './cart.entity';
 export declare class CartLineEntity {
     id: number;
     cartId: number;
-    cart?: any;
+    cart: CartEntity;
     productId: number;
     quantity: number;
     unitPrice: number;

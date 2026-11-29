@@ -24,10 +24,7 @@ export class CartEntity {
   @Column({ default: 1 })
   status: number;
 
-  @OneToMany(() => CartLineEntity, (cartLine) => cartLine.cart, {
-    cascade: true,
-    eager: true,
-  })
+  @OneToMany(() => CartLineEntity, (cartLine) => cartLine.cart)
   cartLines?: CartLineEntity[];
 
   @CreateDateColumn()

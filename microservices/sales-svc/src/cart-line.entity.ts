@@ -9,18 +9,24 @@ import {
   Index,
 } from 'typeorm';
 
+import { CartEntity } from './cart.entity';
+
 @Entity('cart_lines')
 export class CartLineEntity {
   @PrimaryGeneratedColumn()
   id: number;
 
   @Index('idx_cart_id')
-  @Column({ name: 'cartId' })
+  @Column({ name: 'cartId', type: 'int' })
   cartId: number;
 
-  @ManyToOne('CartEntity', { onDelete: 'CASCADE' })
+  @ManyToOne(
+    () => CartEntity,
+    (cart) => cart.cartLines,
+    { onDelete: 'CASCADE' }
+  )
   @JoinColumn({ name: 'cartId' })
-  cart?: any;
+  cart: CartEntity;
 
   @Index('idx_product_id')
   @Column()
