@@ -13,10 +13,14 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.OrderService = void 0;
+exports.countPendingOrders = countPendingOrders;
 const common_1 = require("@nestjs/common");
 const rxjs_1 = require("rxjs");
 const order_repository_1 = require("../../domain/order/order.repository");
 const inventory_grpc_client_1 = require("../../infrastructure/grpc/inventory-grpc.client");
+function countPendingOrders(orders) {
+    return orders.filter((order) => ['pending', 'new'].includes((order.status || '').toLowerCase())).length;
+}
 let OrderService = class OrderService {
     constructor(orderRepository, notificationClient, orderClient, inventoryClient) {
         this.orderRepository = orderRepository;
@@ -81,6 +85,17 @@ let OrderService = class OrderService {
                 note: `Huỷ / giải phóng kho - ${createdBy !== null && createdBy !== void 0 ? createdBy : 'gateway'}`,
                 createdBy,
             });
+        }
+    }
+    async updateCrmOrderBadge(alert) {
+        var _a;
+        try {
+            const response = await (0, rxjs_1.firstValueFrom)(this.orderService.getAllOrders({}));
+            const badgeCount = countPendingOrders((_a = response.orders) !== null && _a !== void 0 ? _a : []);
+            await (0, rxjs_1.firstValueFrom)(this.notificationService.sendCrmOrderBadge({ badgeCount, alert }));
+        }
+        catch (error) {
+            console.error('Failed to update CRM order badge:', error);
         }
     }
     async settleOrderInventoryForStatus(order, nextStatus, createdBy) {
@@ -158,6 +173,7 @@ let OrderService = class OrderService {
             catch (error) {
                 console.error('Failed to save notification to database:', error);
             }
+            await this.updateCrmOrderBadge(true);
             return order.order;
         }
         catch (error) {
@@ -200,6 +216,7 @@ let OrderService = class OrderService {
                 console.error('Failed to re-reserve inventory after status recovery:', reserveError);
             });
         }
+        await this.updateCrmOrderBadge(false);
         return updated.order;
     }
 };

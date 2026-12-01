@@ -22,6 +22,12 @@ let NotificationService = class NotificationService {
     async markAsRead(id) {
         return this.notificationProvider.markAsRead(id);
     }
+    async registerDevice(userId, pushToken) {
+        return this.notificationProvider.registerDevice(userId, pushToken);
+    }
+    async unregisterDevice(userId, pushToken) {
+        return this.notificationProvider.unregisterDevice(userId, pushToken);
+    }
 };
 exports.NotificationService = NotificationService;
 exports.NotificationService = NotificationService = __decorate([

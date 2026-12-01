@@ -14,10 +14,31 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.NotificationController = void 0;
 const common_1 = require("@nestjs/common");
+const jwt_auth_guard_1 = require("../../domain/identity/jwt-auth.guard");
 const notification_service_1 = require("../../application/notification/notification.service");
 let NotificationController = class NotificationController {
     constructor(notificationService) {
         this.notificationService = notificationService;
+    }
+    async registerDevice(body, request) {
+        var _a;
+        if (typeof (body === null || body === void 0 ? void 0 : body.pushToken) !== 'string' || !body.pushToken || body.pushToken.length > 255) {
+            throw new common_1.BadRequestException('pushToken must be a non-empty string of at most 255 characters');
+        }
+        if (!((_a = request.user) === null || _a === void 0 ? void 0 : _a.id)) {
+            throw new common_1.BadRequestException('authenticated user is required');
+        }
+        return this.notificationService.registerDevice(String(request.user.id), body.pushToken);
+    }
+    async unregisterDevice(body, request) {
+        var _a;
+        if (typeof (body === null || body === void 0 ? void 0 : body.pushToken) !== 'string' || !body.pushToken || body.pushToken.length > 255) {
+            throw new common_1.BadRequestException('pushToken must be a non-empty string of at most 255 characters');
+        }
+        if (!((_a = request.user) === null || _a === void 0 ? void 0 : _a.id)) {
+            throw new common_1.BadRequestException('authenticated user is required');
+        }
+        return this.notificationService.unregisterDevice(String(request.user.id), body.pushToken);
     }
     async getUserNotifications(userId) {
         return this.notificationService.getUserNotifications(userId);
@@ -27,6 +48,24 @@ let NotificationController = class NotificationController {
     }
 };
 exports.NotificationController = NotificationController;
+__decorate([
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard),
+    (0, common_1.Post)('devices'),
+    __param(0, (0, common_1.Body)()),
+    __param(1, (0, common_1.Req)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object]),
+    __metadata("design:returntype", Promise)
+], NotificationController.prototype, "registerDevice", null);
+__decorate([
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard),
+    (0, common_1.Delete)('devices'),
+    __param(0, (0, common_1.Body)()),
+    __param(1, (0, common_1.Req)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object]),
+    __metadata("design:returntype", Promise)
+], NotificationController.prototype, "unregisterDevice", null);
 __decorate([
     (0, common_1.Get)('user/:userId'),
     __param(0, (0, common_1.Param)('userId')),

@@ -21,7 +21,14 @@ pnpm start
 
 ## Order push notifications and app badge
 
-The app registers an Expo push token after CRM login. Set `EXPO_PUBLIC_EAS_PROJECT_ID` to this app's EAS project ID and configure Android FCM v1 and iOS APNs credentials for that project. Push tokens are registered against the authenticated CRM user; the Gateway sends the current count of `pending` and `new` orders after order creation or status updates.
+The app registers an Expo push token after CRM login. Set `EXPO_PUBLIC_EAS_PROJECT_ID` to this app's EAS project ID before building the JavaScript bundle (setting it after installing the APK has no effect), and configure Android FCM v1 and iOS APNs credentials for that project. For a local Android release build:
+
+```powershell
+$env:EXPO_PUBLIC_EAS_PROJECT_ID = "<your EAS project ID>"
+.\android\gradlew.bat -p .\android app:assembleRelease
+```
+
+Push tokens are registered against the authenticated CRM user; the Gateway sends the current count of `pending` and `new` orders after order creation or status updates.
 
 Before deploying the notification service, apply `microservices/notification-svc/migrations/2026-12-01-create-notification-devices.sql` to its database. Rebuild and reinstall the native app after adding the `expo-notifications` config plugin. Push notifications require a physical device; they are not available in the iOS or Android simulators.
 

@@ -24,6 +24,15 @@ let NotificationController = class NotificationController {
     sendNotification(data) {
         return this.notificationService.sendPushNotification(data.token, data.title, data.body, data.data);
     }
+    registerDevice(data) {
+        return this.notificationService.registerDevice(data.userId, data.pushToken);
+    }
+    unregisterDevice(data) {
+        return this.notificationService.unregisterDevice(data.userId, data.pushToken);
+    }
+    sendCrmOrderBadge(data) {
+        return this.notificationService.sendCrmOrderBadge(data.badgeCount, data.alert);
+    }
     createNotificationGrpc(data) {
         return this.notificationService.createNotification({
             ...data,
@@ -63,6 +72,24 @@ __decorate([
     __metadata("design:paramtypes", [Object]),
     __metadata("design:returntype", void 0)
 ], NotificationController.prototype, "sendNotification", null);
+__decorate([
+    (0, microservices_1.GrpcMethod)('NotificationService', 'RegisterDevice'),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", void 0)
+], NotificationController.prototype, "registerDevice", null);
+__decorate([
+    (0, microservices_1.GrpcMethod)('NotificationService', 'UnregisterDevice'),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", void 0)
+], NotificationController.prototype, "unregisterDevice", null);
+__decorate([
+    (0, microservices_1.GrpcMethod)('NotificationService', 'SendCrmOrderBadge'),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", void 0)
+], NotificationController.prototype, "sendCrmOrderBadge", null);
 __decorate([
     (0, microservices_1.GrpcMethod)('NotificationService', 'CreateNotification'),
     __metadata("design:type", Function),

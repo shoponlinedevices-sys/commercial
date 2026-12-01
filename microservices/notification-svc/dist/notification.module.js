@@ -13,6 +13,7 @@ const typeorm_1 = require("@nestjs/typeorm");
 const notification_service_1 = require("./notification.service");
 const notification_controller_1 = require("./notification.controller");
 const notification_entity_1 = require("./notification.entity");
+const notification_device_entity_1 = require("./notification-device.entity");
 const app_module_1 = require("./app.module");
 let NotificationModule = class NotificationModule {
 };
@@ -21,7 +22,7 @@ exports.NotificationModule = NotificationModule = __decorate([
     (0, common_1.Module)({
         imports: [
             (0, common_1.forwardRef)(() => app_module_1.AppModule),
-            typeorm_1.TypeOrmModule.forFeature([notification_entity_1.NotificationEntity]),
+            typeorm_1.TypeOrmModule.forFeature([notification_entity_1.NotificationEntity, notification_device_entity_1.NotificationDeviceEntity]),
             jwt_1.JwtModule.register({
                 secret: process.env.JWT_SECRET || 'default-secret',
                 signOptions: { expiresIn: '1h' },

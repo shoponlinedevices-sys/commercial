@@ -20,6 +20,7 @@ const common_1 = require("@nestjs/common");
 const common_2 = require("@nestjs/common");
 const typeorm_1 = require("typeorm");
 const notification_entity_1 = require("./notification.entity");
+const notification_device_entity_1 = require("./notification-device.entity");
 const firebase_config_1 = __importDefault(require("./firebase.config"));
 let NotificationService = class NotificationService {
     constructor(dataSource) {
@@ -27,6 +28,67 @@ let NotificationService = class NotificationService {
     }
     get notificationRepository() {
         return this.dataSource.getRepository(notification_entity_1.NotificationEntity);
+    }
+    get notificationDeviceRepository() {
+        return this.dataSource.getRepository(notification_device_entity_1.NotificationDeviceEntity);
+    }
+    async registerDevice(userId, pushToken) {
+        await this.notificationDeviceRepository.upsert({ userId, pushToken }, ['pushToken']);
+        return { success: true };
+    }
+    async unregisterDevice(userId, pushToken) {
+        await this.notificationDeviceRepository.delete({ userId, pushToken });
+        return { success: true };
+    }
+    async sendCrmOrderBadge(badgeCount, alert) {
+        const devices = await this.notificationDeviceRepository.find();
+        if (!devices.length) {
+            return { success: true, sent: 0 };
+        }
+        const payloads = devices.map((device) => ({
+            to: device.pushToken,
+            channelId: 'orders',
+            badge: badgeCount,
+            data: { type: 'crm_order_badge', pendingOrders: String(badgeCount) },
+            ...(alert
+                ? {
+                    title: 'Đơn hàng chờ xử lý',
+                    body: `Hiện có ${badgeCount} đơn hàng cần xử lý.`,
+                    sound: 'default',
+                }
+                : { contentAvailable: true }),
+        }));
+        let sent = 0;
+        for (let index = 0; index < payloads.length; index += 100) {
+            const batch = payloads.slice(index, index + 100);
+            const response = await fetch('https://exp.host/--/api/v2/push/send', {
+                method: 'POST',
+                headers: {
+                    Accept: 'application/json',
+                    'Accept-encoding': 'gzip, deflate',
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(batch),
+            });
+            if (!response.ok) {
+                throw new Error(`Expo push request failed (${response.status})`);
+            }
+            const result = await response.json();
+            const tickets = Array.isArray(result.data) ? result.data : [];
+            sent += tickets.filter((ticket) => ticket.status === 'ok').length;
+            const invalidTokens = tickets.flatMap((ticket, ticketIndex) => ticket.details?.error === 'DeviceNotRegistered'
+                ? [batch[ticketIndex].to]
+                : []);
+            if (invalidTokens.length) {
+                await this.notificationDeviceRepository.delete({ pushToken: (0, typeorm_1.In)(invalidTokens) });
+            }
+            const failures = tickets.filter((ticket) => ticket.status !== 'ok' && ticket.details?.error !== 'DeviceNotRegistered');
+            if (failures.length || tickets.length !== batch.length) {
+                const reason = failures[0]?.message;
+                throw new Error(`Expo rejected ${failures.length || batch.length - tickets.length} CRM push notification(s)${reason ? `: ${reason}` : ''}`);
+            }
+        }
+        return { success: true, sent };
     }
     async sendPushNotification(token, title, body, data) {
         try {

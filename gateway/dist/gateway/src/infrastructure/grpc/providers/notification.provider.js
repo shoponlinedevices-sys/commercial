@@ -25,6 +25,15 @@ let NotificationProvider = class NotificationProvider {
     async sendPushNotificationToUser(data) {
         return (0, rxjs_1.firstValueFrom)(this.notificationService.sendNotification(data));
     }
+    async registerDevice(userId, pushToken) {
+        return (0, rxjs_1.firstValueFrom)(this.notificationService.registerDevice({ userId, pushToken }));
+    }
+    async unregisterDevice(userId, pushToken) {
+        return (0, rxjs_1.firstValueFrom)(this.notificationService.unregisterDevice({ userId, pushToken }));
+    }
+    async sendCrmOrderBadge(badgeCount, alert) {
+        return (0, rxjs_1.firstValueFrom)(this.notificationService.sendCrmOrderBadge({ badgeCount, alert }));
+    }
     async getUserNotifications(userId) {
         const response = await (0, rxjs_1.firstValueFrom)(this.notificationService.getUserNotifications({ userId }));
         return response.notifications;

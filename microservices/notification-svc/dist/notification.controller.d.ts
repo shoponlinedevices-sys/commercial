@@ -12,6 +12,25 @@ export declare class NotificationController {
         error: string;
         messageId?: undefined;
     }>;
+    registerDevice(data: {
+        userId: string;
+        pushToken: string;
+    }): Promise<{
+        success: boolean;
+    }>;
+    unregisterDevice(data: {
+        userId: string;
+        pushToken: string;
+    }): Promise<{
+        success: boolean;
+    }>;
+    sendCrmOrderBadge(data: {
+        badgeCount: number;
+        alert: boolean;
+    }): Promise<{
+        success: boolean;
+        sent: number;
+    }>;
     createNotificationGrpc(data: any): Promise<NotificationEntity>;
     getUserNotificationsGrpc(data: {
         userId: string;
