@@ -17,6 +17,9 @@ interface NotificationRecord {
 
 interface NotificationGrpcService {
   sendNotification(data: any): Observable<any>;
+  registerDevice(data: { userId: string; pushToken: string }): Observable<{ success: boolean }>;
+  unregisterDevice(data: { userId: string; pushToken: string }): Observable<{ success: boolean }>;
+  sendCrmOrderBadge(data: { badgeCount: number; alert: boolean }): Observable<{ success: boolean; sent: number }>;
   getUserNotifications(data: { userId: string }): Observable<{ notifications: NotificationRecord[] }>;
   markNotificationAsRead(data: { id: string }): Observable<{ notification?: NotificationRecord }>;
 }
@@ -33,6 +36,18 @@ export class NotificationProvider implements OnModuleInit {
 
   async sendPushNotificationToUser(data: any) {
     return firstValueFrom(this.notificationService.sendNotification(data));
+  }
+
+  async registerDevice(userId: string, pushToken: string) {
+    return firstValueFrom(this.notificationService.registerDevice({ userId, pushToken }));
+  }
+
+  async unregisterDevice(userId: string, pushToken: string) {
+    return firstValueFrom(this.notificationService.unregisterDevice({ userId, pushToken }));
+  }
+
+  async sendCrmOrderBadge(badgeCount: number, alert: boolean) {
+    return firstValueFrom(this.notificationService.sendCrmOrderBadge({ badgeCount, alert }));
   }
 
   async getUserNotifications(userId: string) {

@@ -12,4 +12,12 @@ export class NotificationService {
   async markAsRead(id: string) {
     return this.notificationProvider.markAsRead(id);
   }
+
+  async registerDevice(userId: string, pushToken: string) {
+    return this.notificationProvider.registerDevice(userId, pushToken);
+  }
+
+  async unregisterDevice(userId: string, pushToken: string) {
+    return this.notificationProvider.unregisterDevice(userId, pushToken);
+  }
 }

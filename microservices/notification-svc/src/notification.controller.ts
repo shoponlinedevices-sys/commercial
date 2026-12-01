@@ -22,6 +22,21 @@ export class NotificationController {
     );
   }
 
+  @GrpcMethod('NotificationService', 'RegisterDevice')
+  registerDevice(data: { userId: string; pushToken: string }) {
+    return this.notificationService.registerDevice(data.userId, data.pushToken);
+  }
+
+  @GrpcMethod('NotificationService', 'UnregisterDevice')
+  unregisterDevice(data: { userId: string; pushToken: string }) {
+    return this.notificationService.unregisterDevice(data.userId, data.pushToken);
+  }
+
+  @GrpcMethod('NotificationService', 'SendCrmOrderBadge')
+  sendCrmOrderBadge(data: { badgeCount: number; alert: boolean }) {
+    return this.notificationService.sendCrmOrderBadge(data.badgeCount, data.alert);
+  }
+
   @GrpcMethod('NotificationService', 'CreateNotification')
   createNotificationGrpc(data: any) {
     return this.notificationService.createNotification({

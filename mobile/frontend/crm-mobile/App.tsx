@@ -5,10 +5,12 @@ import {
 } from 'react-native';
 import { StatusBar as ExpoStatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
+import * as Notifications from 'expo-notifications';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import { Buffer } from 'buffer';
+import { registerForPushNotifications } from './src/pushNotifications';
 import {
   clearSession, crmApi, FeatureSetting, HistoryLog, InventoryItem, InventorySummary, loadSession,
   Order, Product, ProductCost, Profile, saveSession, Supplier, User, ViewEvent, ViewStats,
@@ -18,6 +20,15 @@ type Screen = 'Tổng quan' | 'Đơn hàng' | 'Khách hàng' | 'Sản phẩm' | 
 type FormKind = 'order' | 'product' | 'inventory' | 'supplier' | 'cost' | null;
 type FormState = Record<string, string>;
 type OrderStatus = 'Mới' | 'Đang xử lý' | 'Đã giao' | 'Đã hủy';
+
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldShowBanner: true,
+    shouldShowList: true,
+    shouldPlaySound: true,
+    shouldSetBadge: false,
+  }),
+});
 
 const screens: Array<{ name: Screen; icon: keyof typeof Ionicons.glyphMap }> = [
   { name: 'Tổng quan', icon: 'grid-outline' },
@@ -64,6 +75,7 @@ export default function App() {
 function CrmApp() {
   const [token, setToken] = useState<string | null>(null);
   const [user, setUser] = useState<User | null>(null);
+  const [devicePushToken, setDevicePushToken] = useState<string | null>(null);
   const [screen, setScreen] = useState<Screen>('Tổng quan');
   const [booting, setBooting] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -141,6 +153,9 @@ function CrmApp() {
       if (orderResult.status === 'rejected') throw orderResult.reason;
       const orderList = orderResult.value;
       setOrders(orderList);
+      await Notifications.setBadgeCountAsync(orderList.filter((order) =>
+        ['pending', 'new'].includes(order.status.toLowerCase()),
+      ).length);
       if (productResult.status === 'fulfilled') setProducts(productResult.value.products || []);
       if (profileResult.status === 'fulfilled') setProfile(profileResult.value);
       if (featureResult.status === 'fulfilled') setFeatures(featureResult.value || []);
@@ -168,15 +183,30 @@ function CrmApp() {
     }
   }, []);
 
+  const setupPushNotifications = useCallback(async (activeToken: string) => {
+    try {
+      const pushToken = await registerForPushNotifications();
+      if (!pushToken) {
+        setError('Chưa bật quyền thông báo; badge đơn hàng chỉ cập nhật khi mở app.');
+        return;
+      }
+      await crmApi.registerPushDevice(activeToken, pushToken);
+      setDevicePushToken(pushToken);
+    } catch (pushError) {
+      setError(`Không thể bật push notification: ${asError(pushError)}`);
+    }
+  }, []);
+
   useEffect(() => {
     loadSession().then((session) => {
       if (session) {
         setToken(session.token);
         setUser(session.user);
         void loadData(session.token, session.user);
+        void setupPushNotifications(session.token);
       }
     }).catch((sessionError) => setError(asError(sessionError))).finally(() => setBooting(false));
-  }, [loadData]);
+  }, [loadData, setupPushNotifications]);
 
   useEffect(() => {
     if (!token || !/unauthorized|unauthenticated/i.test(error)) return;
@@ -309,14 +339,23 @@ function CrmApp() {
       setToken(result.access_token);
       setUser(result.user);
       setScreen('Tổng quan');
+      void setupPushNotifications(result.access_token);
       await loadData(result.access_token, result.user);
     } catch (loginError) { setError(asError(loginError)); }
     finally { setLoginBusy(false); }
   };
 
   const signOut = async () => {
+    if (token && devicePushToken) {
+      try {
+        await crmApi.unregisterPushDevice(token, devicePushToken);
+      } catch (pushError) {
+        Alert.alert('Không thể tắt thông báo trên thiết bị', asError(pushError));
+      }
+    }
+    await Notifications.setBadgeCountAsync(0);
     await clearSession();
-    setToken(null); setUser(null); setOrders([]); setProfile(null);
+    setToken(null); setUser(null); setDevicePushToken(null); setOrders([]); setProfile(null);
   };
 
   const exportPresenceReport = async () => {

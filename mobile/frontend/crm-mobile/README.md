@@ -19,6 +19,14 @@ $env:EXPO_PUBLIC_GATEWAY_URL = "http://192.168.1.10:4000"
 pnpm start
 ```
 
+## Order push notifications and app badge
+
+The app registers an Expo push token after CRM login. Set `EXPO_PUBLIC_EAS_PROJECT_ID` to this app's EAS project ID and configure Android FCM v1 and iOS APNs credentials for that project. Push tokens are registered against the authenticated CRM user; the Gateway sends the current count of `pending` and `new` orders after order creation or status updates.
+
+Before deploying the notification service, apply `microservices/notification-svc/migrations/2026-12-01-create-notification-devices.sql` to its database. Rebuild and reinstall the native app after adding the `expo-notifications` config plugin. Push notifications require a physical device; they are not available in the iOS or Android simulators.
+
+iOS supports the exact count sent in the push payload. Android app-icon badges are controlled by the device launcher and may appear as a dot or as a notification count; Android does not guarantee display of the exact pending-order count.
+
 CRM access and refresh tokens are stored with AsyncStorage. The app uses the same `/auth`, `/orders`, `/products`, `/inventory`, `/suppliers`, `/product-costs`, `/view-events`, `/history-logs`, `/user-profile`, and `/feature-settings` APIs as the web CRM. Supplier and purchase-cost sections remain restricted to users whose API profile role is `admin`.
 
 ## Included CRM areas

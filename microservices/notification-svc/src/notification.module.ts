@@ -4,12 +4,13 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { NotificationService } from './notification.service';
 import { NotificationController } from './notification.controller';
 import { NotificationEntity } from './notification.entity';
+import { NotificationDeviceEntity } from './notification-device.entity';
 import { AppModule } from './app.module';
 
 @Module({
   imports: [
     forwardRef(() => AppModule),
-    TypeOrmModule.forFeature([NotificationEntity]),
+    TypeOrmModule.forFeature([NotificationEntity, NotificationDeviceEntity]),
     JwtModule.register({
       secret: process.env.JWT_SECRET || 'default-secret',
       signOptions: { expiresIn: '1h' },

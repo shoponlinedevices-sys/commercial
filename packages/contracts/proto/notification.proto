@@ -11,6 +11,33 @@ service NotificationService {
       returns (GetUserNotificationsResponse);
   rpc MarkNotificationAsRead (MarkNotificationAsReadRequest)
       returns (MarkNotificationAsReadResponse);
+  rpc RegisterDevice (RegisterDeviceRequest) returns (DeviceRegistrationResponse);
+  rpc UnregisterDevice (UnregisterDeviceRequest) returns (DeviceRegistrationResponse);
+  rpc SendCrmOrderBadge (SendCrmOrderBadgeRequest) returns (SendCrmOrderBadgeResponse);
+}
+
+message RegisterDeviceRequest {
+  string userId = 1;
+  string pushToken = 2;
+}
+
+message UnregisterDeviceRequest {
+  string userId = 1;
+  string pushToken = 2;
+}
+
+message DeviceRegistrationResponse {
+  bool success = 1;
+}
+
+message SendCrmOrderBadgeRequest {
+  int32 badgeCount = 1;
+  bool alert = 2;
+}
+
+message SendCrmOrderBadgeResponse {
+  bool success = 1;
+  int32 sent = 2;
 }
 
 message GetUserNotificationsRequest {

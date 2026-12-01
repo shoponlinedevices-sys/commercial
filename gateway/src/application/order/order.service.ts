@@ -11,6 +11,13 @@ import { IProductSaleStock } from '../../../../packages/contracts/model/product/
 interface NotificationGrpcService {
   sendNotification(data: { token: string; title: string; body: string; data: Record<string, string> }): any;
   createNotification(data: { userId: string; title: string; message: string; type: string; metadata: Record<string, string> }): any;
+  sendCrmOrderBadge(data: { badgeCount: number; alert: boolean }): any;
+}
+
+export function countPendingOrders(orders: Pick<Order, 'status'>[]): number {
+  return orders.filter((order) =>
+    ['pending', 'new'].includes((order.status || '').toLowerCase()),
+  ).length;
 }
 
 @Injectable()
@@ -89,6 +96,16 @@ export class OrderService implements OnModuleInit {
         note: `Huỷ / giải phóng kho - ${createdBy ?? 'gateway'}`,
         createdBy,
       });
+    }
+  }
+
+  private async updateCrmOrderBadge(alert: boolean) {
+    try {
+      const response = await firstValueFrom(this.orderService.getAllOrders({}));
+      const badgeCount = countPendingOrders(response.orders ?? []);
+      await firstValueFrom(this.notificationService.sendCrmOrderBadge({ badgeCount, alert }));
+    } catch (error) {
+      console.error('Failed to update CRM order badge:', error);
     }
   }
 
@@ -175,6 +192,7 @@ export class OrderService implements OnModuleInit {
         console.error('Failed to save notification to database:', error);
       }
 
+      await this.updateCrmOrderBadge(true);
       return order.order;
     } catch (error) {
       await this.releaseOrderLines(reservedLines, input.createdBy).catch((releaseError) => {
@@ -222,6 +240,7 @@ export class OrderService implements OnModuleInit {
       });
     }
 
+    await this.updateCrmOrderBadge(false);
     return updated.order;
   }
 }

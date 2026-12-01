@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { Inject } from '@nestjs/common';
-import { DataSource } from 'typeorm';
+import { DataSource, In } from 'typeorm';
 import { NotificationEntity } from './notification.entity';
+import { NotificationDeviceEntity } from './notification-device.entity';
 import admin from './firebase.config';
 
 @Injectable()
@@ -13,6 +14,89 @@ export class NotificationService {
 
   private get notificationRepository() {
     return this.dataSource.getRepository(NotificationEntity);
+  }
+
+  private get notificationDeviceRepository() {
+    return this.dataSource.getRepository(NotificationDeviceEntity);
+  }
+
+  async registerDevice(userId: string, pushToken: string) {
+    await this.notificationDeviceRepository.upsert(
+      { userId, pushToken },
+      ['pushToken'],
+    );
+    return { success: true };
+  }
+
+  async unregisterDevice(userId: string, pushToken: string) {
+    await this.notificationDeviceRepository.delete({ userId, pushToken });
+    return { success: true };
+  }
+
+  async sendCrmOrderBadge(badgeCount: number, alert: boolean) {
+    const devices = await this.notificationDeviceRepository.find();
+    if (!devices.length) {
+      return { success: true, sent: 0 };
+    }
+
+    const payloads = devices.map((device) => ({
+      to: device.pushToken,
+      channelId: 'orders',
+      badge: badgeCount,
+      data: { type: 'crm_order_badge', pendingOrders: String(badgeCount) },
+      ...(alert
+        ? {
+            title: 'Đơn hàng chờ xử lý',
+            body: `Hiện có ${badgeCount} đơn hàng cần xử lý.`,
+            sound: 'default',
+          }
+        : { contentAvailable: true }),
+    }));
+
+    let sent = 0;
+    for (let index = 0; index < payloads.length; index += 100) {
+      const batch = payloads.slice(index, index + 100);
+      const response = await fetch('https://exp.host/--/api/v2/push/send', {
+        method: 'POST',
+        headers: {
+          Accept: 'application/json',
+          'Accept-encoding': 'gzip, deflate',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(batch),
+      });
+
+      if (!response.ok) {
+        throw new Error(`Expo push request failed (${response.status})`);
+      }
+
+      const result = await response.json() as {
+        data?: Array<{ status?: string; message?: string; details?: { error?: string } }>;
+      };
+      const tickets = Array.isArray(result.data) ? result.data : [];
+      sent += tickets.filter((ticket) => ticket.status === 'ok').length;
+
+      const invalidTokens = tickets.flatMap((ticket, ticketIndex) =>
+        ticket.details?.error === 'DeviceNotRegistered'
+          ? [batch[ticketIndex].to]
+          : [],
+      );
+      if (invalidTokens.length) {
+        await this.notificationDeviceRepository.delete({ pushToken: In(invalidTokens) });
+      }
+
+      const failures = tickets.filter((ticket) =>
+        ticket.status !== 'ok' && ticket.details?.error !== 'DeviceNotRegistered',
+      );
+      if (failures.length || tickets.length !== batch.length) {
+        const reason = failures[0]?.message;
+        throw new Error(
+          `Expo rejected ${failures.length || batch.length - tickets.length} CRM push notification(s)${reason ? `: ${reason}` : ''}`,
+        );
+      }
+    }
+
+    return { success: true, sent };
   }
   
   async sendPushNotification(

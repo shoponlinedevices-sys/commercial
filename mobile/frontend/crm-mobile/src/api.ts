@@ -120,6 +120,8 @@ export async function clearSession(): Promise<void> {
 
 export const crmApi = {
   login: (username: string, password: string) => request<{ access_token: string; refresh_token: string; user: User }>('/auth/login', undefined, { method: 'POST', body: JSON.stringify({ username, password }) }),
+  registerPushDevice: (token: string, pushToken: string) => request<{ success: boolean }>('/notifications/devices', token, { method: 'POST', body: JSON.stringify({ pushToken }) }),
+  unregisterPushDevice: (token: string, pushToken: string) => request<{ success: boolean }>('/notifications/devices', token, { method: 'DELETE', body: JSON.stringify({ pushToken }) }),
   getOrders: (token: string, filters: { from?: string; to?: string; statuses?: string[] } = {}) => {
     const params = new URLSearchParams();
     if (filters.from) params.set('from', filters.from);
