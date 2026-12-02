@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "119489884128",
+    "project_id": "crmmobile-44254",
+    "storage_bucket": "crmmobile-44254.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:119489884128:android:4b68d275b8384d2db9c585",
+        "android_client_info": {
+          "package_name": "com.anonymous.crmmobile"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBox2-XUzwZbf-Qc38kFlko0OphAIHTX5s"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
