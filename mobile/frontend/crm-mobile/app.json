@@ -13,7 +13,14 @@
     ],
     "userInterfaceStyle": "light",
     "android": {
-      "package": "com.anonymous.crmmobile"
-    }
+      "package": "com.anonymous.crmmobile",
+      "googleServicesFile": "./google-services.json"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "015d82ad-88e5-43e5-aaa6-d750eec84060"
+      }
+    },
+    "owner": "shoponline"
   }
 }

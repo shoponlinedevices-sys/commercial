@@ -1,5 +1,6 @@
 import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
+import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 
 export async function registerForPushNotifications(): Promise<string | null> {
@@ -24,9 +25,11 @@ export async function registerForPushNotifications(): Promise<string | null> {
     return null;
   }
 
-  const projectId = process.env.EXPO_PUBLIC_EAS_PROJECT_ID;
+  const projectId =
+    process.env.EXPO_PUBLIC_EAS_PROJECT_ID ||
+    Constants.expoConfig?.extra?.eas?.projectId;
   if (!projectId) {
-    throw new Error('Thiếu cấu hình EXPO_PUBLIC_EAS_PROJECT_ID để đăng ký push notification.');
+    throw new Error('Thiếu EAS Project ID để đăng ký push notification.');
   }
 
   return (await Notifications.getExpoPushTokenAsync({ projectId })).data;
