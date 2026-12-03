@@ -178,20 +178,20 @@ export default function HomePage() {
             <div className="relative flex min-h-[190px] flex-col sm:min-h-[270px] md:min-h-[330px]">
               <div className="relative min-h-[190px] flex-1 overflow-hidden bg-[radial-gradient(ellipse_at_70%_60%,#c4b5fd_0%,#ede9fe_40%,transparent_72%)] sm:min-h-[250px]">
                 {heroProducts.length > 0 ? (
-                  <div className="absolute inset-0 flex items-center justify-center px-5 py-4 sm:px-10">
-                    <div className="relative h-full min-h-[175px] w-full max-w-xl">
+                  <div className="absolute inset-0 flex items-center justify-center px-4 py-4 sm:px-6 sm:py-6">
+                    <div className="relative grid h-full min-h-[175px] w-full max-w-xl grid-cols-3 items-center gap-2 sm:gap-3">
                       {heroProducts.map((product, index) => (
                         product.image ? (
                           <div
                             key={product.id}
-                            className={`absolute bottom-0 top-0 ${index === 0 ? 'left-[22%] z-20 w-[48%]' : index === 1 ? 'left-0 z-10 w-[38%] opacity-90' : 'right-0 z-10 w-[38%] opacity-90'}`}
+                            className="relative aspect-square w-full overflow-hidden rounded-xl bg-white/90 p-2 shadow-lg sm:p-3"
                           >
                             <Image
                               src={product.image}
                               alt={product.name}
                               fill
                               sizes="(max-width: 768px) 40vw, 25vw"
-                              className="object-contain drop-shadow-xl"
+                              className="object-contain"
                               priority={index === 0}
                             />
                           </div>
@@ -275,11 +275,11 @@ export default function HomePage() {
             <div className="space-y-8">
               {categoriesWithProducts.map((category) => (
                 <section key={category.id} aria-label={`Sản phẩm ${getCategoryDisplayName(category.name)}`}>
-                  <div className="mb-3 flex items-center justify-between gap-3">
+                  <div className="mb-3 flex flex-wrap items-center gap-2">
                     <h3 className="text-lg font-semibold">{getCategoryDisplayName(category.name)}</h3>
                     <Button
                       variant="link"
-                      className="h-auto shrink-0 p-0 text-xs text-muted-foreground"
+                      className="h-auto shrink-0 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary hover:bg-primary/15 hover:no-underline"
                       onClick={() => router.push(`/products?category=${encodeURIComponent(category.name)}`)}
                     >
                       Xem danh mục <ArrowRight className="ml-1 h-3 w-3" />
