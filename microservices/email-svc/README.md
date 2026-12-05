@@ -14,8 +14,8 @@ Email microservice for sending emails using Gmail (shoponlinedevices@gmail.com).
 Environment variables in `.env`:
 
 ```env
-GRPC_PORT=50053
-PORT=3003
+GRPC_PORT=50056
+PORT=3010
 
 DB_HOST=localhost
 DB_PORT=3306
@@ -63,6 +63,15 @@ npm run build
 npm run start:prod
 ```
 
+## Run with Docker
+
+From the repository root:
+
+```powershell
+docker build -f microservices/email-svc/Dockerfile -t email-svc:local .
+docker run -d --name email-svc -p 50056:50056 -p 3010:3010 --env-file microservices/email-svc/.env -e DB_HOST=host.docker.internal -e GRPC_PORT=50056 -e PORT=3010 email-svc:local
+```
+
 ## API Endpoints
 
 ### REST API
@@ -103,7 +112,7 @@ message SendEmailResponse {
 ### REST API
 
 ```bash
-curl -X POST http://localhost:3003/emails \
+curl -X POST http://localhost:3010/emails \
   -H "Content-Type: application/json" \
   -d '{
     "to": "user@example.com",
@@ -114,4 +123,4 @@ curl -X POST http://localhost:3003/emails \
 
 ### gRPC
 
-The service is available at `localhost:50053` with package name `email`.
+The service is available at `localhost:50056` with package name `email`.
