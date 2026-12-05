@@ -121,6 +121,17 @@ npm start
 
 Set `NEXT_PUBLIC_GATEWAY` to the publicly reachable API URL when creating a production build. Next.js embeds this value into browser code at build time; `.env.local` overrides `.env`, so remove any local-only gateway override or set the production URL in the build environment. Production builds fail if the gateway resolves to localhost.
 
+### Run in Docker
+
+Build from the repository root and pass the public `NEXT_PUBLIC_*` API URLs as build arguments; Next.js embeds them in the image:
+
+```powershell
+docker build --build-arg NEXT_PUBLIC_GATEWAY=https://api.thegioithietbi.online -f web/Dockerfile -t commercial-web:local .
+docker run -d --name web -p 3009:3009 commercial-web:local
+```
+
+Pass any other configured service URLs as build arguments too. Rebuild the image when changing these URLs.
+
 ## API Integration
 
 The application uses the API Gateway as the primary endpoint. All API calls are routed through:
