@@ -21,3 +21,14 @@ CRM được xuất thành website tĩnh trong thư mục `out`, phù hợp vớ
 4. Đảm bảo API Gateway có thể được gọi từ trình duyệt qua HTTPS. Gateway hiện cho phép CORS theo origin yêu cầu.
 
 Build production sẽ dừng nếu thiếu URL API, URL không hợp lệ, dùng HTTP hoặc trỏ đến localhost. Không cần đặt `SKIP_DEPENDENCY_INSTALL`; nếu đã thêm biến này, hãy xóa để Cloudflare cài dependency workspace. Chạy local bằng `npm run dev`; static export không dùng lệnh `next start`.
+
+## Chạy bằng Docker
+
+Build từ thư mục gốc repository. URL Gateway phải là HTTPS công khai và được đóng gói vào frontend lúc build:
+
+```powershell
+docker build --build-arg NEXT_PUBLIC_GATEWAY_URL=https://api.thegioithietbi.online -f crm/Dockerfile -t commercial-crm:local .
+docker run -d --name crm -p 3012:80 commercial-crm:local
+```
+
+Mở `http://localhost:3012`. Khi đổi URL Gateway, cần build lại image.
