@@ -15,6 +15,12 @@ import { recordViewEvent } from '@/lib/view-tracking';
 
 const PRODUCTS_PER_PAGE = 12;
 
+function filterSellableProducts(products: Product[]) {
+  return products.filter((product) =>
+    typeof product.quantityAvailable !== 'number' || product.quantityAvailable > 0,
+  );
+}
+
 export default function ProductsPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -34,7 +40,10 @@ export default function ProductsPage() {
 
   useEffect(() => {
     productService.getProductsGroupedByCategory()
-      .then(setProductCategories)
+      .then((categories) => setProductCategories(categories.map((category) => ({
+        ...category,
+        products: filterSellableProducts(category.products),
+      })).filter((category) => category.products.length > 0)))
       .catch((error) => {
         console.error('Error loading products grouped by category:', error);
         setLoadError(true);
@@ -77,7 +86,8 @@ export default function ProductsPage() {
       products: category.products.filter((product) => {
         const matchesSearch = !normalizedSearch
           || product.name.toLowerCase().includes(normalizedSearch)
-          || product.description?.toLowerCase().includes(normalizedSearch);
+          || product.description?.toLowerCase().includes(normalizedSearch)
+          || product.sku?.toLowerCase().includes(normalizedSearch);
         const matchesCategory = !selectedCategory
           || category.name === selectedCategory
           || getCategoryDisplayName(category.name) === selectedCategory;

@@ -73,13 +73,6 @@ export default async function ProductLayout({ params, children }: Props) {
       url: productUrl,
       priceCurrency: 'VND',
       price: product.price,
-      ...(typeof product.quantityAvailable === 'number'
-        ? {
-            availability: product.quantityAvailable > 0
-              ? 'https://schema.org/InStock'
-              : 'https://schema.org/OutOfStock',
-          }
-        : {}),
     },
   };
 

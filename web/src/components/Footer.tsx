@@ -51,7 +51,7 @@ export default function Footer() {
           <div>
             <h2 className="mb-4 text-sm font-semibold text-foreground">Liên hệ</h2>
             <ul className="space-y-3 text-sm text-muted-foreground">
-              <li className="flex items-center gap-3"><Phone className="h-4 w-4 flex-shrink-0 text-primary" /><a href="tel:0396828842" className="transition-colors hover:text-primary">0937805612</a></li>
+              <li className="flex items-center gap-3"><Phone className="h-4 w-4 flex-shrink-0 text-primary" /><a href="tel:0937805612" className="transition-colors hover:text-primary">0937805612</a></li>
               <li className="flex items-center gap-3"><Mail className="h-4 w-4 flex-shrink-0 text-primary" /><a href="mailto:shoponlinedevices@gmail.com" className="break-all transition-colors hover:text-primary">shoponlinedevices@gmail.com</a></li>
             </ul>
           </div>
@@ -61,8 +61,8 @@ export default function Footer() {
         <div className="mt-10 flex flex-col gap-3 border-t border-border/70 pt-5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
           <p>© {new Date().getFullYear()} Commercial. Bảo lưu mọi quyền.</p>
           <div className="flex gap-4">
-            <Link href="#" className="transition-colors hover:text-primary">Chính sách bảo mật</Link>
-            <Link href="#" className="transition-colors hover:text-primary">Điều khoản sử dụng</Link>
+            <Link href="/cart" className="transition-colors hover:text-primary">Giỏ hàng</Link>
+            <Link href="/orders" className="transition-colors hover:text-primary">Đơn hàng</Link>
           </div>
         </div>
       </div>

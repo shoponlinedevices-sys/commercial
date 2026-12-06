@@ -17,7 +17,6 @@ interface ProductCardProps {
   onDecreaseCartQuantity?: (product: Product, quantity: number) => CartActionResult;
   cartQuantity?: number;
   compact?: boolean;
-  showAvailability?: boolean;
 }
 
 export default function ProductCard({
@@ -26,7 +25,6 @@ export default function ProductCard({
   onDecreaseCartQuantity,
   cartQuantity = 0,
   compact = false,
-  showAvailability = false,
 }: ProductCardProps) {
   const [isUpdatingCart, setIsUpdatingCart] = useState(false);
   const [cartQuantityOverride, setCartQuantityOverride] = useState<number | null>(null);
@@ -100,11 +98,6 @@ export default function ProductCard({
               {product.unit && `Đơn vị: ${product.unit}`}
               {product.unit && product.moq && ' | '}
               {product.moq && `Số lượng đặt tối thiểu: ${product.moq}`}
-            </p>
-          )}
-          {showAvailability && product.quantityAvailable !== undefined && (
-            <p className={`mt-1 text-xs ${product.quantityAvailable > 0 ? 'text-muted-foreground' : 'text-destructive'}`}>
-              Có sẵn: {product.quantityAvailable.toLocaleString('vi-VN')}
             </p>
           )}
           {onAddToCart && (

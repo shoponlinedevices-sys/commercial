@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Search, ShoppingCart, Bell, Menu, X } from 'lucide-react';
+import { Search, ShoppingCart, Bell, Menu, X, User } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -96,7 +96,7 @@ export default function Header() {
                 <Input
                   type="text"
                   aria-label="Tìm kiếm sản phẩm"
-                  placeholder="Tìm tên sản phẩm, mã hàng, thương hiệu..."
+                  placeholder="Tên sản phẩm hoặc mã SKU"
                   value={searchQuery}
                   onChange={handleSearchChange}
                   ref={searchInputRef}
@@ -154,7 +154,14 @@ export default function Header() {
                 <span className={`text-xs sm:text-sm font-semibold hidden md:block ${colors.darkMode ? 'text-white' : ''}`}>
                   {user?.username}
                 </span>
-              </Link> : <Link href="/login" className="rounded-lg bg-primary px-3 py-2.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:px-4 sm:text-sm">Đăng nhập</Link>}
+              </Link> : (
+                <>
+                  <Link href="/login" aria-label="Đăng nhập" className="hidden rounded-lg bg-primary px-3 py-2.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 sm:inline-flex sm:px-4 sm:text-sm">Đăng nhập</Link>
+                  <Link href="/login" aria-label="Đăng nhập" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-slate-700 hover:bg-primary/10 hover:text-primary sm:hidden">
+                    <User className="h-5 w-5" />
+                  </Link>
+                </>
+              )}
             </div>
           </div>
         </div>

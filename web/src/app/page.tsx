@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import Header from '@/components/Header';
 import { Button } from '@/components/ui/button';
-import { Truck, Shield, Headphones, ArrowRight, Wrench } from 'lucide-react';
+import { ArrowRight, LayoutGrid, PackageSearch, Search, ShoppingCart, Wrench } from 'lucide-react';
 import { Product, ProductCategory } from '@/types';
 import { productService } from '@/services/product.service';
 import { featureSettingsService, FeatureSetting } from '@/services/feature-settings.service';
@@ -17,21 +17,27 @@ import { getCategoryDisplayName } from '@/lib/category-labels';
 
 const serviceFeatures = [
   {
-    icon: Truck,
-    title: 'Miễn phí vận chuyển',
-    description: 'Đơn hàng từ 500K'
+    icon: PackageSearch,
+    title: 'Thông tin sản phẩm rõ ràng',
+    description: 'Tên, mã, mô tả và giá bán'
   },
   {
-    icon: Shield,
-    title: 'Thanh toán an toàn',
-    description: 'Bảo mật 100%'
+    icon: LayoutGrid,
+    title: 'Danh mục dễ khám phá',
+    description: 'Lọc nhanh theo nhóm sản phẩm'
   },
   {
-    icon: Headphones,
-    title: 'Hỗ trợ 24/7',
-    description: 'Luôn sẵn sàng'
+    icon: ShoppingCart,
+    title: 'Giỏ hàng tiện lợi',
+    description: 'Thêm, điều chỉnh và đặt hàng'
   },
 ];
+
+function filterSellableProducts(products: Product[]) {
+  return products.filter((product) =>
+    typeof product.quantityAvailable !== 'number' || product.quantityAvailable > 0,
+  );
+}
 
 function groupProductsByCategory(products: Product[]): ProductCategory[] {
   const groups = new Map<string, Product[]>();
@@ -62,6 +68,8 @@ export default function HomePage() {
   const [flashSale, setFlashSale] = useState<FeatureSetting | null>(null);
   const [promotion, setPromotion] = useState<FeatureSetting | null>(null);
   const [featuredImagesLoadError, setFeaturedImagesLoadError] = useState(false);
+  const [productsLoading, setProductsLoading] = useState(true);
+  const [heroSearchQuery, setHeroSearchQuery] = useState('');
   const [categoriesLoading, setCategoriesLoading] = useState(true);
   const [categoriesLoadError, setCategoriesLoadError] = useState(false);
 
@@ -104,17 +112,20 @@ export default function HomePage() {
 
   const loadProducts = async () => {
     try {
+      setProductsLoading(true);
       const data = await productService.getProducts();
-      setProducts(data);
+      setProducts(filterSellableProducts(data));
     } catch (error) {
       console.error('Error loading products:', error);
+    } finally {
+      setProductsLoading(false);
     }
   };
 
   const loadFeaturedProductImages = async () => {
     try {
       setFeaturedImagesLoadError(false);
-      setFeaturedImages(await productService.getFeaturedProductImages());
+      setFeaturedImages(filterSellableProducts(await productService.getFeaturedProductImages()));
     } catch (error) {
       console.error('Error loading featured product images:', error);
       setFeaturedImagesLoadError(true);
@@ -127,16 +138,19 @@ export default function HomePage() {
       setCategoriesLoadError(false);
       const data = await productService.getProductsGroupedByCategory();
       if (data.length > 0) {
-        setProductCategories(data);
+        setProductCategories(data.map((category) => ({
+          ...category,
+          products: filterSellableProducts(category.products),
+        })).filter((category) => category.products.length > 0));
         return;
       }
       const fallbackProducts = await productService.getProducts();
-      setProductCategories(groupProductsByCategory(fallbackProducts));
+      setProductCategories(groupProductsByCategory(filterSellableProducts(fallbackProducts)));
     } catch (error) {
       console.error('Error loading products grouped by category:', error);
       try {
         const fallbackProducts = await productService.getProducts();
-        setProductCategories(groupProductsByCategory(fallbackProducts));
+        setProductCategories(groupProductsByCategory(filterSellableProducts(fallbackProducts)));
         setCategoriesLoadError(false);
       } catch (fallbackError) {
         console.error('Error loading fallback products:', fallbackError);
@@ -166,14 +180,14 @@ export default function HomePage() {
         <section className="bg-[linear-gradient(180deg,hsl(var(--muted)/.45),hsl(var(--background)))] px-3 pb-3 pt-3 sm:px-6 sm:pt-5" aria-label="Giới thiệu cửa hàng">
           <div className="relative mx-auto grid max-w-6xl overflow-hidden rounded-2xl border border-primary/10 bg-[linear-gradient(110deg,#f6f3ff_0%,#fff_52%,#f1edff_100%)] shadow-sm md:grid-cols-[1fr_0.9fr]">
             <div className="relative z-10 px-5 py-7 sm:px-9 sm:py-10 lg:py-12">
-              <p className="mb-3 inline-flex rounded-full bg-primary/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-primary">Dụng cụ & thiết bị công nghiệp</p>
-              <h1 className="max-w-lg text-[1.75rem] font-bold leading-[1.1] tracking-tight text-slate-950 min-[380px]:text-3xl sm:text-4xl lg:text-[2.75rem]">Thiết bị tốt cho mọi <span className="text-primary">công trình</span></h1>
-              <p className="mt-4 max-w-md text-sm leading-6 text-slate-600">Dụng cụ, thiết bị điện và vật tư công nghiệp đáng tin cậy, giá minh bạch, giao nhanh cho mọi nhu cầu.</p>
+              <p className="mb-3 inline-flex rounded-full bg-primary/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-primary">Commercial</p>
+              <h1 className="max-w-lg text-[1.75rem] font-bold leading-[1.1] tracking-tight text-slate-950 min-[380px]:text-3xl sm:text-4xl lg:text-[2.75rem]">Thiết bị điện nước & dụng cụ gia đình</h1>
+              <p className="mt-4 max-w-md text-sm leading-6 text-slate-600">Giải pháp cho sửa chữa, lắp đặt và sinh hoạt hàng ngày.</p>
               <div className="mt-6 flex flex-col gap-2 min-[420px]:flex-row min-[420px]:flex-wrap">
                 <Button className="w-full min-[420px]:w-auto" onClick={() => router.push('/products')}>Khám phá sản phẩm <ArrowRight className="ml-2 h-4 w-4" /></Button>
-                <Button variant="outline" className="w-full border-slate-300 bg-white/70 text-slate-800 min-[420px]:w-auto" onClick={() => document.getElementById('featured-products')?.scrollIntoView({ behavior: 'smooth' })}>Xem sản phẩm nổi bật</Button>
+                <Button variant="outline" className="w-full border-slate-300 bg-white/70 text-slate-800 min-[420px]:w-auto" onClick={() => document.getElementById('home-categories')?.scrollIntoView({ behavior: 'smooth' })}>Xem danh mục</Button>
               </div>
-              <p className="mt-4 flex items-center gap-2 text-xs text-slate-500"><span className="h-2 w-2 rounded-full bg-emerald-500" />Sản phẩm được cập nhật trực tiếp từ cửa hàng</p>
+              <p className="mt-4 flex items-center gap-2 text-xs text-slate-500"><span className="h-2 w-2 rounded-full bg-emerald-500" />Dữ liệu trực tiếp từ cửa hàng</p>
             </div>
             <div className="relative flex min-h-[190px] flex-col sm:min-h-[270px] md:min-h-[330px]">
               <div className="relative min-h-[190px] flex-1 overflow-hidden bg-[radial-gradient(ellipse_at_70%_60%,#c4b5fd_0%,#ede9fe_40%,transparent_72%)] sm:min-h-[250px]">
@@ -211,6 +225,30 @@ export default function HomePage() {
               </div>
             </div>
           </div>
+        </section>
+
+        <section className="mx-auto max-w-6xl px-3 py-3 sm:px-6" aria-label="Tìm kiếm sản phẩm">
+          <form
+            className="relative mx-auto"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const query = heroSearchQuery.trim();
+              router.push(query ? `/products?search=${encodeURIComponent(query)}` : '/products');
+            }}
+          >
+            <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-primary" />
+            <input
+              type="search"
+              value={heroSearchQuery}
+              onChange={(event) => setHeroSearchQuery(event.target.value)}
+              placeholder="Bạn đang tìm sản phẩm gì?"
+              aria-label="Tìm kiếm sản phẩm theo tên hoặc mã SKU"
+              className="h-14 w-full rounded-2xl border border-violet-100 bg-white pl-12 pr-28 text-sm shadow-sm outline-none transition-shadow placeholder:text-slate-400 focus:border-primary/40 focus:ring-4 focus:ring-primary/10 sm:h-16 sm:pr-36 sm:text-base"
+            />
+            <Button type="submit" className="absolute right-2 top-1/2 h-10 -translate-y-1/2 rounded-xl px-3 sm:h-12 sm:px-5">
+              Tìm kiếm
+            </Button>
+          </form>
         </section>
 
        <section className="mx-auto max-w-6xl px-3 py-3 sm:px-6" aria-label="Dịch vụ cửa hàng">
@@ -253,11 +291,11 @@ export default function HomePage() {
           onDecreaseCartQuantity={handleDecreaseCartQuantity}
         />
 
-        <section className="mx-auto max-w-6xl px-4 pb-8 pt-5 sm:px-6" id="featured-products">
+        <section className="mx-auto max-w-6xl px-4 pb-8 pt-5 sm:px-6" id="home-categories">
           <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-primary">Khám phá cửa hàng</p>
-              <h2 className="mt-1 text-2xl font-bold tracking-tight">Sản phẩm nổi bật theo danh mục</h2>
+              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-primary">Khám phá theo nhu cầu</p>
+              <h2 className="mt-1 text-2xl font-bold tracking-tight">Danh mục sản phẩm</h2>
             </div>
             <Button variant="link" className="h-auto p-0 text-xs text-muted-foreground" onClick={() => router.push('/products')}>Tất cả sản phẩm <ArrowRight className="ml-2 h-3 w-3" /></Button>
           </div>
@@ -272,32 +310,59 @@ export default function HomePage() {
           ) : categoriesWithProducts.length === 0 ? (
             <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">Chưa có danh mục sản phẩm để hiển thị.</div>
           ) : (
-            <div className="space-y-8">
+            <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 lg:grid-cols-5">
               {categoriesWithProducts.map((category) => (
-                <section key={category.id} aria-label={`Sản phẩm ${getCategoryDisplayName(category.name)}`}>
-                  <div className="mb-3 flex flex-wrap items-center gap-2">
-                    <h3 className="text-lg font-semibold">{getCategoryDisplayName(category.name)}</h3>
-                    <Button
-                      variant="link"
-                      className="h-auto shrink-0 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary hover:bg-primary/15 hover:no-underline"
-                      onClick={() => router.push(`/products?category=${encodeURIComponent(category.name)}`)}
-                    >
-                      Xem danh mục <ArrowRight className="ml-1 h-3 w-3" />
-                    </Button>
+                <button
+                  type="button"
+                  key={category.id}
+                  onClick={() => router.push(`/products?category=${encodeURIComponent(category.name)}`)}
+                  className="group min-w-[150px] snap-start rounded-2xl border border-border/70 bg-card p-4 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md sm:min-w-0"
+                >
+                  <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+                    <LayoutGrid className="h-5 w-5" />
+                  </span>
+                  <span className="mt-4 block text-sm font-bold leading-5 text-slate-900">{getCategoryDisplayName(category.name)}</span>
+                  <span className="mt-1 block text-xs text-muted-foreground">{category.products.length} sản phẩm</span>
+                  <span className="mt-3 inline-flex items-center text-xs font-semibold text-primary">Xem sản phẩm <ArrowRight className="ml-1 h-3 w-3" /></span>
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section className="mx-auto max-w-6xl px-4 pb-10 pt-3 sm:px-6" id="featured-products">
+          <div className="mb-4 flex items-end justify-between gap-4">
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-primary">Gợi ý mua sắm</p>
+              <h2 className="mt-1 text-2xl font-bold tracking-tight">Sản phẩm nổi bật</h2>
+            </div>
+            <Button variant="link" className="h-auto p-0 text-xs text-muted-foreground" onClick={() => router.push('/products')}>Xem tất cả <ArrowRight className="ml-2 h-3 w-3" /></Button>
+          </div>
+          {productsLoading ? (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-4 lg:grid-cols-5">
+              {Array.from({ length: 5 }, (_, index) => (
+                <div key={index} className="overflow-hidden rounded-xl border bg-card">
+                  <div className="aspect-[5/4] animate-pulse bg-muted" />
+                  <div className="space-y-2 p-3">
+                    <div className="h-3 animate-pulse rounded bg-muted" />
+                    <div className="h-8 animate-pulse rounded bg-muted" />
                   </div>
-                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-                    {category.products.slice(0, 5).map((product) => (
-                      <ProductCard
-                        key={product.id}
-                        product={product}
-                        onAddToCart={handleAddToCart}
-                        onDecreaseCartQuantity={handleDecreaseCartQuantity}
-                        cartQuantity={cartQuantities[product.id] ?? 0}
-                        compact
-                      />
-                    ))}
-                  </div>
-                </section>
+                </div>
+              ))}
+            </div>
+          ) : products.length === 0 ? (
+            <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">Chưa có sản phẩm để hiển thị.</div>
+          ) : (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-4 lg:grid-cols-5">
+              {products.slice(0, 10).map((product) => (
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  onAddToCart={handleAddToCart}
+                  onDecreaseCartQuantity={handleDecreaseCartQuantity}
+                  cartQuantity={cartQuantities[product.id] ?? 0}
+                  compact
+                />
               ))}
             </div>
           )}

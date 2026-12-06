@@ -9,7 +9,7 @@ import { Product } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { ShoppingCart, ArrowLeft, Loader2 } from 'lucide-react';
+import { ShoppingCart, ArrowLeft, Loader2, Minus, Plus } from 'lucide-react';
 import Header from '@/components/Header';
 import { formatVnd } from '@/lib/formatters';
 import Image from 'next/image';
@@ -24,6 +24,7 @@ export default function ProductDetailPage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [isAddingToCart, setIsAddingToCart] = useState(false);
+  const [purchaseQuantity, setPurchaseQuantity] = useState(1);
   const trackedProductId = useRef<number | null>(null);
 
   const loadProduct = useCallback(async () => {
@@ -57,7 +58,7 @@ export default function ProductDetailPage() {
     }
     setIsAddingToCart(true);
     try {
-      await addProductToCart(product.id, 1, product.image);
+      await addProductToCart(product.id, purchaseQuantity, product.image);
       alert('Đã thêm sản phẩm vào giỏ hàng!');
     } catch (error) {
       console.error('Error adding to cart:', error);
@@ -183,6 +184,36 @@ export default function ProductDetailPage() {
                     <span className="text-sm text-muted-foreground">Số lượng đặt tối thiểu (MOQ): {product.moq}</span>
                   </div>
                 )}
+
+                <div className="flex items-center gap-3">
+                  <span className="text-sm font-semibold">Số lượng</span>
+                  <div className="inline-flex h-11 items-center rounded-xl border border-border bg-white">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label="Giảm số lượng mua"
+                      disabled={purchaseQuantity <= 1}
+                      onClick={() => setPurchaseQuantity((quantity) => Math.max(1, quantity - 1))}
+                      className="h-10 w-10 rounded-r-none"
+                    >
+                      <Minus className="h-4 w-4" />
+                    </Button>
+                    <span className="w-10 text-center text-sm font-bold tabular-nums" aria-live="polite">
+                      {purchaseQuantity}
+                    </span>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label="Tăng số lượng mua"
+                      onClick={() => setPurchaseQuantity((quantity) => quantity + 1)}
+                      className="h-10 w-10 rounded-l-none"
+                    >
+                      <Plus className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
 
                 <Button
                   size="lg"
