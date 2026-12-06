@@ -1,5 +1,5 @@
-import { Controller, Post, Body } from '@nestjs/common';
-import { GrpcMethod } from '@nestjs/microservices';
+import { Controller, Post, Body, UnauthorizedException } from '@nestjs/common';
+import { GrpcMethod, RpcException } from '@nestjs/microservices';
 import { AuthService } from './auth.service';
 
 @Controller()
@@ -32,13 +32,27 @@ export class AuthController {
   }
 
   @GrpcMethod('AuthService', 'Login')
-  loginGrpc(data: { username: string; password: string }) {
-    return this.authService.login(data.username, data.password);
+  async loginGrpc(data: { username: string; password: string }) {
+    try {
+      return await this.authService.login(data.username, data.password);
+    } catch (error) {
+      if (error instanceof UnauthorizedException) {
+        throw new RpcException('AUTH_INVALID_CREDENTIALS');
+      }
+      throw error;
+    }
   }
 
   @GrpcMethod('AuthService', 'Register')
-  registerGrpc(data: { username: string; password: string; createdBy?: string }) {
-    return this.authService.register(data.username, data.password, data.createdBy);
+  async registerGrpc(data: { username: string; password: string; createdBy?: string }) {
+    try {
+      return await this.authService.register(data.username, data.password, data.createdBy);
+    } catch (error) {
+      if (error instanceof UnauthorizedException) {
+        throw new RpcException('AUTH_USERNAME_TAKEN');
+      }
+      throw error;
+    }
   }
 
   @GrpcMethod('AuthService', 'Refresh')

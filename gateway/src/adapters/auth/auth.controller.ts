@@ -1,9 +1,9 @@
-import { Body, Controller, Post } from '@nestjs/common';
+import { BadGatewayException, Body, ConflictException, Controller, Post, UnauthorizedException } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBody } from '@nestjs/swagger';
 import { EmailService } from '../../application/email/email.service';
 import { Inject, OnModuleInit } from '@nestjs/common';
 import { ClientGrpc } from '@nestjs/microservices';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, Observable } from 'rxjs';
 
 interface AuthGrpcService {
   login(data: LoginRequest): any;
@@ -68,7 +68,7 @@ export class AuthController implements OnModuleInit {
   @ApiResponse({ status: 200, description: 'Login successful', schema: { example: { access_token: 'jwt_token', refresh_token: 'refresh_token', user: { id: 1, username: 'user123' } } } })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async login(@Body() body: LoginRequest): Promise<LoginResponse> {
-    return firstValueFrom(this.authGrpcService.login(body));
+    return this.executeAuthentication(() => this.authGrpcService.login(body));
   }
 
   @Post('refresh')
@@ -85,8 +85,36 @@ export class AuthController implements OnModuleInit {
   @ApiBody({ schema: { example: { username: 'newuser', password: 'password123' } } })
   @ApiResponse({ status: 201, description: 'User registered successfully', schema: { example: { id: 1, username: 'newuser' } } })
   @ApiResponse({ status: 400, description: 'Bad request' })
+  @ApiResponse({ status: 409, description: 'Username is already in use' })
   async register(@Body() body: RegisterRequest): Promise<LoginResponse['user']> {
-    return firstValueFrom(this.authGrpcService.register({ ...body, createdBy: body.createdBy || body.username }));
+    return this.executeAuthentication(() =>
+      this.authGrpcService.register({ ...body, createdBy: body.createdBy || body.username }),
+    );
+  }
+
+  private async executeAuthentication<T>(call: () => Observable<T>): Promise<T> {
+    try {
+      return await firstValueFrom(call());
+    } catch (error) {
+      const message = this.getGrpcErrorMessage(error);
+      if (message.includes('AUTH_INVALID_CREDENTIALS')) {
+        throw new UnauthorizedException('Vui lòng kiểm tra lại thông tin đăng nhập');
+      }
+      if (message.includes('AUTH_USERNAME_TAKEN')) {
+        throw new ConflictException('Bạn không thể sử dụng tài khoản này');
+      }
+      throw new BadGatewayException('Dịch vụ xác thực hiện không khả dụng. Vui lòng thử lại sau.');
+    }
+  }
+
+  private getGrpcErrorMessage(error: unknown): string {
+    if (typeof error === 'string') return error;
+    if (typeof error !== 'object' || error === null) return '';
+
+    const grpcError = error as { details?: unknown; message?: unknown };
+    const details = typeof grpcError.details === 'string' ? grpcError.details : '';
+    const message = typeof grpcError.message === 'string' ? grpcError.message : '';
+    return `${details} ${message}`;
   }
 
   @Post('forgot-password')
