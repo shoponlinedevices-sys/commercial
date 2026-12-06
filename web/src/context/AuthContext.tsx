@@ -9,8 +9,8 @@ import { useRouter } from 'next/navigation';
 interface AuthContextType {
   user: UserInfo | null;
   loading: boolean;
-  login: (username: string, password: string) => Promise<void>;
-  register: (username: string, password: string) => Promise<void>;
+  login: (username: string, password: string, redirectTo?: string) => Promise<void>;
+  register: (username: string, password: string, redirectTo?: string) => Promise<void>;
   logout: () => Promise<void>;
   isAuthenticated: boolean;
 }
@@ -72,23 +72,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [user, logout]);
 
-  const login = async (username: string, password: string) => {
+  const login = async (username: string, password: string, redirectTo = '/products') => {
     try {
       const response = await authService.login({ username, password });
       setUser(response.user);
       authService.setCurrentUser(response.user);
-      router.push('/products');
+      router.push(redirectTo);
     } catch (error) {
       throw error;
     }
   };
 
-  const register = async (username: string, password: string) => {
+  const register = async (username: string, password: string, redirectTo = '/products') => {
     try {
       const user = await authService.register({ username, password });
       setUser(user);
       authService.setCurrentUser(user);
-      router.push('/products');
+      router.push(redirectTo);
     } catch (error) {
       throw error;
     }

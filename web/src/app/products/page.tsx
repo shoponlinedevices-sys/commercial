@@ -12,6 +12,7 @@ import Header from '@/components/Header';
 import ProductCard from '@/components/ProductCard';
 import { getCategoryDisplayName } from '@/lib/category-labels';
 import { recordViewEvent } from '@/lib/view-tracking';
+import { getCartLoginUrl } from '@/lib/auth-redirect';
 
 const PRODUCTS_PER_PAGE = 12;
 
@@ -111,7 +112,7 @@ export default function ProductsPage() {
 
   const addToCart = async (product: Product) => {
     if (!isAuthenticated) {
-      router.push('/login?redirect=/products');
+      router.push(getCartLoginUrl(product.id, 1));
       return false;
     }
     try {

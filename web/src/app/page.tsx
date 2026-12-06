@@ -14,6 +14,7 @@ import { featureSettingsService, FeatureSetting } from '@/services/feature-setti
 import ProductCard from '@/components/ProductCard';
 import PromotionSections from '@/components/PromotionSections';
 import { getCategoryDisplayName } from '@/lib/category-labels';
+import { getCartLoginUrl } from '@/lib/auth-redirect';
 
 const serviceFeatures = [
   {
@@ -82,7 +83,7 @@ export default function HomePage() {
 
   const handleAddToCart = async (product: Product) => {
     if (!isAuthenticated) {
-      router.push('/login?redirect=/products');
+      router.push(getCartLoginUrl(product.id, 1));
       return false;
     }
     try {

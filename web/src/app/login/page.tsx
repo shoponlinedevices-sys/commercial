@@ -7,9 +7,14 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Toast, ToastDescription, ToastTitle } from '@/components/ui/toast';
+import { useSearchParams } from 'next/navigation';
+import { getSafeAuthRedirect } from '@/lib/auth-redirect';
 
 export default function LoginPage() {
   const { login, register } = useAuth();
+  const searchParams = useSearchParams();
+  const redirectTo = getSafeAuthRedirect(searchParams.get('redirect'));
+  const isCartIntent = searchParams.get('intent') === 'cart';
   const [isLogin, setIsLogin] = useState(true);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -23,9 +28,9 @@ export default function LoginPage() {
 
     try {
       if (isLogin) {
-        await login(username, password);
+        await login(username, password, redirectTo);
       } else {
-        await register(username, password);
+        await register(username, password, redirectTo);
       }
     } catch (err: any) {
       setError(err.message || 'Xác thực không thành công');
@@ -39,15 +44,50 @@ export default function LoginPage() {
       <Card className="w-full max-w-md">
         <CardHeader className="space-y-1">
           <CardTitle className="text-2xl font-bold text-center">
-            {isLogin ? 'Chào mừng bạn trở lại' : 'Tạo tài khoản'}
+            {isCartIntent
+              ? isLogin ? 'Đăng nhập để đặt hàng' : 'Tạo tài khoản để đặt hàng'
+              : isLogin ? 'Chào mừng bạn trở lại' : 'Tạo tài khoản'}
           </CardTitle>
           <CardDescription className="text-center">
-            {isLogin
+            {isCartIntent
+              ? 'Đăng nhập hoặc tạo tài khoản để tiếp tục đặt hàng'
+              : isLogin
               ? 'Đăng nhập để tiếp tục'
               : 'Đăng ký để bắt đầu mua sắm'}
           </CardDescription>
         </CardHeader>
         <CardContent>
+          {isCartIntent && (
+            <div className="mb-5 rounded-xl border border-primary/20 bg-primary/5 p-3 text-center text-sm text-primary">
+              Bạn cần có tài khoản để đặt hàng. Sau khi xác thực, sản phẩm sẽ được thêm vào giỏ hàng.
+            </div>
+          )}
+          <div className="mb-5 grid grid-cols-2 gap-2 rounded-xl bg-muted p-1" aria-label="Chọn hình thức xác thực">
+            <button
+              type="button"
+              onClick={() => {
+                setIsLogin(true);
+                setError('');
+              }}
+              aria-pressed={isLogin}
+              className={`rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors ${isLogin ? 'bg-background text-primary shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+              disabled={loading}
+            >
+              Đăng nhập
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setIsLogin(false);
+                setError('');
+              }}
+              aria-pressed={!isLogin}
+              className={`rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors ${!isLogin ? 'bg-background text-primary shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+              disabled={loading}
+            >
+              Tạo tài khoản
+            </button>
+          </div>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="username">Tên đăng nhập</Label>
@@ -83,21 +123,6 @@ export default function LoginPage() {
               {loading ? 'Đang xử lý...' : isLogin ? 'Đăng nhập' : 'Đăng ký'}
             </Button>
           </form>
-          <div className="mt-4 text-center">
-            <button
-              type="button"
-              onClick={() => {
-                setIsLogin(!isLogin);
-                setError('');
-              }}
-              className="text-sm text-primary hover:underline"
-              disabled={loading}
-            >
-              {isLogin
-                ? 'Chưa có tài khoản? Đăng ký'
-                : 'Đã có tài khoản? Đăng nhập'}
-            </button>
-          </div>
         </CardContent>
       </Card>
     </div>

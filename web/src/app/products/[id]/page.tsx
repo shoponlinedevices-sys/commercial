@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
 import { productService } from '@/services/product.service';
@@ -14,11 +14,13 @@ import Header from '@/components/Header';
 import { formatVnd } from '@/lib/formatters';
 import Image from 'next/image';
 import { recordViewEvent } from '@/lib/view-tracking';
+import { getCartLoginUrl } from '@/lib/auth-redirect';
 
 export default function ProductDetailPage() {
   const params = useParams();
   const router = useRouter();
-  const { isAuthenticated } = useAuth();
+  const searchParams = useSearchParams();
+  const { isAuthenticated, loading: authLoading } = useAuth();
   const { addToCart: addProductToCart } = useCart();
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
@@ -26,6 +28,7 @@ export default function ProductDetailPage() {
   const [isAddingToCart, setIsAddingToCart] = useState(false);
   const [purchaseQuantity, setPurchaseQuantity] = useState(1);
   const trackedProductId = useRef<number | null>(null);
+  const pendingCartActionHandled = useRef(false);
 
   const loadProduct = useCallback(async () => {
     try {
@@ -50,10 +53,36 @@ export default function ProductDetailPage() {
     void loadProduct();
   }, [loadProduct]);
 
+  useEffect(() => {
+    const quantity = Number(searchParams.get('quantity'));
+    if (
+      authLoading
+      || !isAuthenticated
+      || !product
+      || searchParams.get('addToCart') !== '1'
+      || pendingCartActionHandled.current
+    ) {
+      return;
+    }
+
+    pendingCartActionHandled.current = true;
+    const validQuantity = Number.isInteger(quantity) && quantity > 0 ? quantity : 1;
+    router.replace(`/products/${product.id}`);
+    setIsAddingToCart(true);
+
+    void addProductToCart(product.id, validQuantity, product.image)
+      .then(() => alert('Đã thêm sản phẩm vào giỏ hàng!'))
+      .catch((error) => {
+        console.error('Error resuming cart action:', error);
+        alert('Không thể thêm sản phẩm vào giỏ hàng');
+      })
+      .finally(() => setIsAddingToCart(false));
+  }, [addProductToCart, authLoading, isAuthenticated, product, router, searchParams]);
+
   const addToCart = async () => {
     if (!product || isAddingToCart) return;
     if (!isAuthenticated) {
-      router.push('/login?redirect=/products');
+      router.push(getCartLoginUrl(product.id, purchaseQuantity));
       return;
     }
     setIsAddingToCart(true);
