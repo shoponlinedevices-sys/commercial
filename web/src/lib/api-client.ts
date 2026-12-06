@@ -109,6 +109,10 @@ class ApiClient {
     const text = await response.text();
     const data = text ? JSON.parse(text) : null;
 
+    if (response.status === 401 && endpoint === '/auth/login') {
+      throw new Error('Tài khoản đăng nhập chưa đúng, vui lòng kiểm tra lại');
+    }
+
     if (response.status === 401) {
       if (!this.isRefreshing) {
         this.isRefreshing = true;
