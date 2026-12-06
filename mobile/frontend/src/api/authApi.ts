@@ -38,10 +38,10 @@ export async function logout(): Promise<void> {
   await clearTokens();
 }
 
-export async function register(username: string, password: string): Promise<UserInfo> {
+export async function register(username: string, password: string, phone: string): Promise<UserInfo> {
   const response = await rawApiRequest<UserInfo>('/auth/register', {
     method: 'POST',
-    body: JSON.stringify({ username, password }),
+    body: JSON.stringify({ username, password, phone }),
   }, 0, AUTH_SERVICE_BASE_URL);
   return response;
 }

@@ -1,4 +1,4 @@
-import { Controller, Post, Body, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, Controller, Post, Body, UnauthorizedException } from '@nestjs/common';
 import { GrpcMethod, RpcException } from '@nestjs/microservices';
 import { AuthService } from './auth.service';
 
@@ -12,8 +12,8 @@ export class AuthController {
   }
 
   @Post('auth/register')
-  async register(@Body() body: { username: string; password: string; createdBy?: string }) {
-    return this.authService.register(body.username, body.password, body.createdBy);
+  async register(@Body() body: { username: string; password: string; phone: string; createdBy?: string }) {
+    return this.authService.register(body.username, body.password, body.phone, body.createdBy);
   }
 
   @Post('auth/refresh')
@@ -44,12 +44,15 @@ export class AuthController {
   }
 
   @GrpcMethod('AuthService', 'Register')
-  async registerGrpc(data: { username: string; password: string; createdBy?: string }) {
+  async registerGrpc(data: { username: string; password: string; phone: string; createdBy?: string }) {
     try {
-      return await this.authService.register(data.username, data.password, data.createdBy);
+      return await this.authService.register(data.username, data.password, data.phone, data.createdBy);
     } catch (error) {
       if (error instanceof UnauthorizedException) {
         throw new RpcException('AUTH_USERNAME_TAKEN');
+      }
+      if (error instanceof BadRequestException) {
+        throw new RpcException('AUTH_PHONE_REQUIRED');
       }
       throw error;
     }

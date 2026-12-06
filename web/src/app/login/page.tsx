@@ -18,6 +18,7 @@ export default function LoginPage() {
   const [isLogin, setIsLogin] = useState(true);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [phone, setPhone] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -30,7 +31,7 @@ export default function LoginPage() {
       if (isLogin) {
         await login(username, password, redirectTo);
       } else {
-        await register(username, password, redirectTo);
+        await register(username, password, phone, redirectTo);
       }
     } catch (err: any) {
       setError(err.message || 'Xác thực không thành công');
@@ -113,6 +114,21 @@ export default function LoginPage() {
                 disabled={loading}
               />
             </div>
+            {!isLogin && (
+              <div className="space-y-2">
+                <Label htmlFor="phone">Số điện thoại *</Label>
+                <Input
+                  id="phone"
+                  type="tel"
+                  autoComplete="tel"
+                  placeholder="Nhập số điện thoại để liên hệ"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  required
+                  disabled={loading}
+                />
+              </div>
+            )}
             {error && (
               <Toast>
                 <ToastTitle>Lỗi</ToastTitle>

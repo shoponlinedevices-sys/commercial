@@ -27,6 +27,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Login'>;
 const LoginScreen: React.FC<Props> = ({ navigation }) => {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [phone, setPhone] = useState('');
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [rememberLogin, setRememberLogin] = useState(false);
@@ -64,8 +65,8 @@ const LoginScreen: React.FC<Props> = ({ navigation }) => {
   };
 
   const handleRegister = async () => {
-    if (!username || !password) {
-      Alert.alert('Lỗi', 'Vui lòng nhập tài khoản và mật khẩu');
+    if (!username.trim() || !password || !phone.trim()) {
+      Alert.alert('Lỗi', 'Vui lòng nhập tài khoản, mật khẩu và số điện thoại');
       return;
     }
 
@@ -73,7 +74,7 @@ const LoginScreen: React.FC<Props> = ({ navigation }) => {
     console.log(`[LoginScreen] handleRegister called - username: ${username}, password length: ${password.length}`);
     try {
       console.log(`[LoginScreen] Calling register API with username: ${username.trim()}`);
-      const user = await register(username.trim(), password);
+      const user = await register(username.trim(), password, phone.trim());
       console.log(`[LoginScreen] Register success:`, user);
       setLoading(false);
       Alert.alert('Đăng ký thành công', 'Tài khoản đã được tạo. Vui lòng đăng nhập.');
@@ -166,6 +167,21 @@ const LoginScreen: React.FC<Props> = ({ navigation }) => {
               color="#9ca3af" 
             />
           </TouchableOpacity>
+        </View>
+
+        {/* Phone number for account registration */}
+        <Text style={styles.inputLabel}>Số điện thoại (bắt buộc khi đăng ký)</Text>
+        <View style={styles.inputContainer}>
+          <Ionicons name="call-outline" size={20} color="#9ca3af" style={styles.inputIcon} />
+          <TextInput
+            style={styles.input}
+            placeholder="Nhập số điện thoại"
+            placeholderTextColor="#9ca3af"
+            value={phone}
+            onChangeText={setPhone}
+            keyboardType="phone-pad"
+            autoComplete="tel"
+          />
         </View>
 
         {/* Remember login and forgot password */}

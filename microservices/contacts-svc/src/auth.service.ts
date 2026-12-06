@@ -1,4 +1,4 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { JwtService } from '@nestjs/jwt';
@@ -71,7 +71,12 @@ export class AuthService {
     };
   }
 
-  async register(username: string, password: string, createdBy?: string) {
+  async register(username: string, password: string, phone: string, createdBy?: string) {
+    const normalizedPhone = typeof phone === 'string' ? phone.trim() : '';
+    if (!normalizedPhone) {
+      throw new BadRequestException('Phone number is required');
+    }
+
     const existingUser = await this.usersRepository.findOne({ where: { username } });
     if (existingUser) {
       throw new UnauthorizedException('Username already exists');
@@ -80,6 +85,7 @@ export class AuthService {
     const user = this.usersRepository.create({
       username,
       password: hashedPassword,
+      phone: normalizedPhone,
     });
     await this.usersRepository.save(user);
     await this.dataSource.getRepository(HistoryLogEntity).save({

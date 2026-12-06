@@ -67,7 +67,7 @@ export class ContactsService {
         id: user.id,
         username: userProfile?.username || user.username,
         fullName: userProfile?.fullName || user.fullName,
-        phone: userProfile?.phone || null,
+        phone: userProfile?.phone || user.phone || null,
         email: userProfile?.email || user.email,
         avatar: userProfile?.avatar || null,
       },

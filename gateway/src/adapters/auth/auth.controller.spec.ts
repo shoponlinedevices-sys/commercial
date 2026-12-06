@@ -2,6 +2,7 @@ import * as assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   BadGatewayException,
+  BadRequestException,
   ConflictException,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -35,11 +36,23 @@ test('duplicate registration returns the user-facing account message', async () 
   const controller = createController({ code: 2, details: 'AUTH_USERNAME_TAKEN' }, 'register');
 
   await assert.rejects(
-    controller.register({ username: 'existing', password: 'password' }),
+    controller.register({ username: 'existing', password: 'password', phone: '0912345678' }),
     (error: unknown) =>
       error instanceof ConflictException &&
       error.getStatus() === 409 &&
       error.message === 'Bạn không thể sử dụng tài khoản này',
+  );
+});
+
+test('registration requires a non-blank phone number', async () => {
+  const controller = createController({}, 'register');
+
+  await assert.rejects(
+    controller.register({ username: 'new-user', password: 'password', phone: '  ' }),
+    (error: unknown) =>
+      error instanceof BadRequestException &&
+      error.getStatus() === 400 &&
+      error.message === 'Vui lòng nhập số điện thoại',
   );
 });
 

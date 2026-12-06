@@ -1,4 +1,4 @@
-import { BadGatewayException, Body, ConflictException, Controller, Post, UnauthorizedException } from '@nestjs/common';
+import { BadGatewayException, BadRequestException, Body, ConflictException, Controller, Post, UnauthorizedException } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBody } from '@nestjs/swagger';
 import { EmailService } from '../../application/email/email.service';
 import { Inject, OnModuleInit } from '@nestjs/common';
@@ -21,6 +21,7 @@ type LoginRequest = {
 type RegisterRequest = {
   username: string;
   password: string;
+  phone: string;
   createdBy?: string;
 };
 
@@ -82,13 +83,21 @@ export class AuthController implements OnModuleInit {
 
   @Post('register')
   @ApiOperation({ summary: 'User registration' })
-  @ApiBody({ schema: { example: { username: 'newuser', password: 'password123' } } })
+  @ApiBody({ schema: { example: { username: 'newuser', password: 'password123', phone: '0912345678' } } })
   @ApiResponse({ status: 201, description: 'User registered successfully', schema: { example: { id: 1, username: 'newuser' } } })
   @ApiResponse({ status: 400, description: 'Bad request' })
   @ApiResponse({ status: 409, description: 'Username is already in use' })
   async register(@Body() body: RegisterRequest): Promise<LoginResponse['user']> {
+    if (!body || typeof body.phone !== 'string' || !body.phone.trim()) {
+      throw new BadRequestException('Vui lòng nhập số điện thoại');
+    }
+
     return this.executeAuthentication(() =>
-      this.authGrpcService.register({ ...body, createdBy: body.createdBy || body.username }),
+      this.authGrpcService.register({
+        ...body,
+        phone: body.phone.trim(),
+        createdBy: body.createdBy || body.username,
+      }),
     );
   }
 
@@ -102,6 +111,9 @@ export class AuthController implements OnModuleInit {
       }
       if (message.includes('AUTH_USERNAME_TAKEN')) {
         throw new ConflictException('Bạn không thể sử dụng tài khoản này');
+      }
+      if (message.includes('AUTH_PHONE_REQUIRED')) {
+        throw new BadRequestException('Vui lòng nhập số điện thoại');
       }
       throw new BadGatewayException('Dịch vụ xác thực hiện không khả dụng. Vui lòng thử lại sau.');
     }
