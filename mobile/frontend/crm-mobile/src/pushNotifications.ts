@@ -15,6 +15,12 @@ export async function registerForPushNotifications(): Promise<string | null> {
       vibrationPattern: [0, 250, 250, 250],
       lightColor: '#167a62',
     });
+    await Notifications.setNotificationChannelAsync('chat', {
+      name: 'Tin nhắn hỗ trợ',
+      importance: Notifications.AndroidImportance.MAX,
+      vibrationPattern: [0, 250, 250, 250],
+      lightColor: '#167a62',
+    });
   }
 
   let permission = await Notifications.getPermissionsAsync();

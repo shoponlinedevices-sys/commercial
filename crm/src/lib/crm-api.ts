@@ -10,6 +10,25 @@ export type GatewayOrder = {
   orderLines?: Array<{ productId: string | number; quantity: number; unitPrice: string | number }>;
 };
 
+export type ChatConversation = {
+  id: string;
+  userId: string | null;
+  customerName: string;
+  lastMessage: string | null;
+  lastMessageAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type ChatMessage = {
+  id: string;
+  conversationId: string;
+  senderType: 'customer' | 'admin';
+  senderName: string;
+  content: string;
+  createdAt: string;
+};
+
 export type GatewayProduct = {
   id: number;
   name: string;
@@ -200,6 +219,17 @@ export const crmApi = {
     return request<{ access_token: string; refresh_token: string; user: { id: number; username: string; email?: string; role?: string } }>('/auth/login', {
       method: 'POST', body: JSON.stringify({ username, password }),
     });
+  },
+  getChatConversations(token: string) {
+    return request<ChatConversation[]>('/chat/conversations', {}, token);
+  },
+  getChatMessages(token: string, conversationId: string) {
+    return request<ChatMessage[]>(`/chat/conversations/${encodeURIComponent(conversationId)}/messages`, {}, token);
+  },
+  sendChatMessage(token: string, conversationId: string, content: string) {
+    return request<ChatMessage>(`/chat/conversations/${encodeURIComponent(conversationId)}/messages`, {
+      method: 'POST', body: JSON.stringify({ content }),
+    }, token);
   },
   getOrders(token: string, filters?: { from?: string; to?: string; statuses?: string[] }) {
     const params = new URLSearchParams();

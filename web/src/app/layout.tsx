@@ -8,6 +8,7 @@ import { CartProvider } from "@/context/CartContext";
 import { NotificationProvider } from "@/context/NotificationContext";
 import Footer from "@/components/Footer";
 import PresenceTracker from "@/components/PresenceTracker";
+import ChatWidget from "@/components/ChatWidget";
 import { getSiteUrl, SITE_NAME } from "@/lib/site-config";
 
 const inter = Inter({ subsets: ["latin"] });
@@ -63,6 +64,7 @@ export default function RootLayout({
                 <Suspense fallback={null}>
                   {children}
                   <Footer />
+                  <ChatWidget />
                 </Suspense>
               </NotificationProvider>
             </CartProvider>

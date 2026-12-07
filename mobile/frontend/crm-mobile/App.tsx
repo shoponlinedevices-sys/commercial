@@ -11,15 +11,17 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import { Buffer } from 'buffer';
 import { registerForPushNotifications } from './src/pushNotifications';
+import ChatInbox from './src/ChatInbox';
 import {
   clearSession, crmApi, FeatureSetting, HistoryLog, InventoryItem, InventorySummary, loadSession,
   Order, Product, ProductCost, Profile, saveSession, Supplier, User, ViewEvent, ViewStats,
 } from './src/api';
 
-type Screen = 'Tổng quan' | 'Đơn hàng' | 'Khách hàng' | 'Sản phẩm' | 'Tồn kho' | 'Nhà cung cấp' | 'Giá nhập' | 'Lượt xem' | 'Nhật ký' | 'Cài đặt' | 'Trợ giúp';
+type Screen = 'Tổng quan' | 'Đơn hàng' | 'Khách hàng' | 'Sản phẩm' | 'Tồn kho' | 'Nhà cung cấp' | 'Giá nhập' | 'Lượt xem' | 'Tin nhắn' | 'Nhật ký' | 'Cài đặt' | 'Trợ giúp';
 type FormKind = 'order' | 'product' | 'inventory' | 'supplier' | 'cost' | null;
 type FormState = Record<string, string>;
 type OrderStatus = 'Mới' | 'Đang xử lý' | 'Đã giao' | 'Đã hủy';
+type ChatNotification = { conversationId: string; senderName: string; body: string };
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -39,6 +41,7 @@ const screens: Array<{ name: Screen; icon: keyof typeof Ionicons.glyphMap }> = [
   { name: 'Nhà cung cấp', icon: 'business-outline' },
   { name: 'Giá nhập', icon: 'cash-outline' },
   { name: 'Lượt xem', icon: 'eye-outline' },
+  { name: 'Tin nhắn', icon: 'chatbubbles-outline' },
   { name: 'Nhật ký', icon: 'time-outline' },
   { name: 'Cài đặt', icon: 'settings-outline' },
   { name: 'Trợ giúp', icon: 'help-circle-outline' },
@@ -76,6 +79,8 @@ function CrmApp() {
   const [token, setToken] = useState<string | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [devicePushToken, setDevicePushToken] = useState<string | null>(null);
+  const [chatNotification, setChatNotification] = useState<ChatNotification | null>(null);
+  const [targetConversationId, setTargetConversationId] = useState<string | null>(null);
   const [screen, setScreen] = useState<Screen>('Tổng quan');
   const [booting, setBooting] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -136,7 +141,7 @@ function CrmApp() {
   const [logSource, setLogSource] = useState('Tất cả');
 
   const isAdmin = user?.role === 'admin';
-  const visibleScreens = useMemo(() => screens.filter((item) => isAdmin || !['Nhà cung cấp', 'Giá nhập'].includes(item.name)), [isAdmin]);
+  const visibleScreens = useMemo(() => screens.filter((item) => isAdmin || !['Nhà cung cấp', 'Giá nhập', 'Tin nhắn'].includes(item.name)), [isAdmin]);
 
   const loadData = useCallback(async (activeToken: string, activeUser: User) => {
     setLoading(true);
@@ -153,9 +158,11 @@ function CrmApp() {
       if (orderResult.status === 'rejected') throw orderResult.reason;
       const orderList = orderResult.value;
       setOrders(orderList);
-      await Notifications.setBadgeCountAsync(orderList.filter((order) =>
+      const pendingOrderCount = orderList.filter((order) =>
         ['pending', 'new'].includes(order.status.toLowerCase()),
-      ).length);
+      ).length;
+      const currentBadgeCount = await Notifications.getBadgeCountAsync();
+      await Notifications.setBadgeCountAsync(Math.max(pendingOrderCount, currentBadgeCount));
       if (productResult.status === 'fulfilled') setProducts(productResult.value.products || []);
       if (profileResult.status === 'fulfilled') setProfile(profileResult.value);
       if (featureResult.status === 'fulfilled') setFeatures(featureResult.value || []);
@@ -183,7 +190,8 @@ function CrmApp() {
     }
   }, []);
 
-  const setupPushNotifications = useCallback(async (activeToken: string) => {
+  const setupPushNotifications = useCallback(async (activeToken: string, activeUser: User) => {
+    if (activeUser.role !== 'admin') return;
     try {
       const pushToken = await registerForPushNotifications();
       if (!pushToken) {
@@ -203,7 +211,7 @@ function CrmApp() {
         setToken(session.token);
         setUser(session.user);
         void loadData(session.token, session.user);
-        void setupPushNotifications(session.token);
+        void setupPushNotifications(session.token, session.user);
       }
     }).catch((sessionError) => setError(asError(sessionError))).finally(() => setBooting(false));
   }, [loadData, setupPushNotifications]);
@@ -212,6 +220,50 @@ function CrmApp() {
     if (!token || !/unauthorized|unauthenticated/i.test(error)) return;
     void clearSession().then(() => { setToken(null); setUser(null); });
   }, [error, token]);
+
+  useEffect(() => {
+    const received = Notifications.addNotificationReceivedListener((notification) => {
+      const data = notification.request.content.data;
+      if (data.type !== 'crm_chat_message' || typeof data.conversationId !== 'string') return;
+      const senderName = typeof data.senderName === 'string' ? data.senderName : 'Khách hàng';
+      setChatNotification({
+        conversationId: data.conversationId,
+        senderName,
+        body: notification.request.content.body || 'Bạn có tin nhắn hỗ trợ mới.',
+      });
+      setTargetConversationId(data.conversationId);
+      if (screen !== 'Tin nhắn') {
+        void Notifications.getBadgeCountAsync()
+          .then((count) => Notifications.setBadgeCountAsync(count + 1))
+          .catch((notificationError) => setError(asError(notificationError)));
+      }
+    });
+    const response = Notifications.addNotificationResponseReceivedListener((notificationResponse) => {
+      const data = notificationResponse.notification.request.content.data;
+      if (data.type !== 'crm_chat_message') return;
+      setChatNotification(null);
+      setScreen('Tin nhắn');
+    });
+    return () => {
+      received.remove();
+      response.remove();
+    };
+  }, [screen]);
+
+  useEffect(() => {
+    if (!chatNotification) return;
+    const timeoutId = setTimeout(() => setChatNotification(null), 8000);
+    return () => clearTimeout(timeoutId);
+  }, [chatNotification]);
+
+  useEffect(() => {
+    if (!isAdmin || screen !== 'Tin nhắn') return;
+    const pendingOrderCount = orders.filter((order) =>
+      ['pending', 'new'].includes(order.status.toLowerCase()),
+    ).length;
+    void Notifications.setBadgeCountAsync(pendingOrderCount)
+      .catch((notificationError) => setError(asError(notificationError)));
+  }, [isAdmin, orders, screen]);
 
   useEffect(() => {
     if (!token || screen !== 'Tổng quan') return;
@@ -339,7 +391,7 @@ function CrmApp() {
       setToken(result.access_token);
       setUser(result.user);
       setScreen('Tổng quan');
-      void setupPushNotifications(result.access_token);
+      void setupPushNotifications(result.access_token, result.user);
       await loadData(result.access_token, result.user);
     } catch (loginError) { setError(asError(loginError)); }
     finally { setLoginBusy(false); }
@@ -730,6 +782,8 @@ function CrmApp() {
       </Card>
     );
 
+    if (screen === 'Tin nhắn') return isAdmin && token ? <ChatInbox token={token} initialConversationId={targetConversationId} /> : null;
+
     if (screen === 'Nhật ký') return (
       <Card title="Nhật ký hoạt động" subtitle={`${filteredLogs.length} bản ghi`}>
         <Field label="Tìm hoạt động" value={query} onChangeText={setQuery} placeholder="Đối tượng, service, người tạo..." />
@@ -764,6 +818,20 @@ function CrmApp() {
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <ExpoStatusBar style="dark" />
+      {chatNotification && isAdmin ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => { setScreen('Tin nhắn'); setChatNotification(null); }}
+          style={styles.chatNotification}
+        >
+          <View style={styles.chatNotificationIcon}><Ionicons name="chatbubble-ellipses" size={19} color="#fff" /></View>
+          <View style={styles.flex}>
+            <Text style={styles.chatNotificationTitle}>Tin nhắn mới · {chatNotification.senderName}</Text>
+            <Text style={styles.chatNotificationBody} numberOfLines={2}>{chatNotification.body}</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color="#71847c" />
+        </Pressable>
+      ) : null}
       <View style={styles.topbar}>
         <View><Text style={styles.topTitle}>CRM</Text><Text style={styles.topSubtitle}>{user.username}{isAdmin ? ' · Admin' : ''}</Text></View>
         <Pressable onPress={() => void onRefresh()} style={styles.iconButton}><Ionicons name="refresh-outline" size={21} color="#167a62" /></Pressable>
@@ -851,6 +919,10 @@ function OrderCard(props: { order: Order; customer?: Profile; onStatus: (order: 
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#f4f7f5' },
+  chatNotification: { position: 'absolute', top: 70, left: 14, right: 14, zIndex: 20, minHeight: 66, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 16, borderWidth: 1, borderColor: '#dcece4', backgroundColor: '#fff', shadowColor: '#173d33', shadowOpacity: 0.16, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 8 },
+  chatNotificationIcon: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#167a62' },
+  chatNotificationTitle: { color: '#193e34', fontSize: 12, fontWeight: '800' },
+  chatNotificationBody: { color: '#70847b', fontSize: 11, marginTop: 3 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#f4f7f5', gap: 12 },
   loginPage: { flex: 1, backgroundColor: '#f4f7f5', paddingHorizontal: 24, justifyContent: 'center' },
   brandIcon: { width: 64, height: 64, borderRadius: 18, backgroundColor: '#167a62', alignItems: 'center', justifyContent: 'center', marginBottom: 8 },

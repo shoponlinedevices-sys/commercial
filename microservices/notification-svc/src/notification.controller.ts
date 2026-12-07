@@ -37,6 +37,11 @@ export class NotificationController {
     return this.notificationService.sendCrmOrderBadge(data.badgeCount, data.alert);
   }
 
+  @GrpcMethod('NotificationService', 'SendCrmChatMessage')
+  sendCrmChatMessage(data: { conversationId: string; senderName: string; preview: string }) {
+    return this.notificationService.sendCrmChatMessage(data.conversationId, data.senderName, data.preview);
+  }
+
   @GrpcMethod('NotificationService', 'CreateNotification')
   createNotificationGrpc(data: any) {
     return this.notificationService.createNotification({

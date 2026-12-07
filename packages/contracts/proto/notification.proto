@@ -14,6 +14,7 @@ service NotificationService {
   rpc RegisterDevice (RegisterDeviceRequest) returns (DeviceRegistrationResponse);
   rpc UnregisterDevice (UnregisterDeviceRequest) returns (DeviceRegistrationResponse);
   rpc SendCrmOrderBadge (SendCrmOrderBadgeRequest) returns (SendCrmOrderBadgeResponse);
+  rpc SendCrmChatMessage (SendCrmChatMessageRequest) returns (SendCrmChatMessageResponse);
 }
 
 message RegisterDeviceRequest {
@@ -36,6 +37,17 @@ message SendCrmOrderBadgeRequest {
 }
 
 message SendCrmOrderBadgeResponse {
+  bool success = 1;
+  int32 sent = 2;
+}
+
+message SendCrmChatMessageRequest {
+  string conversationId = 1;
+  string senderName = 2;
+  string preview = 3;
+}
+
+message SendCrmChatMessageResponse {
   bool success = 1;
   int32 sent = 2;
 }

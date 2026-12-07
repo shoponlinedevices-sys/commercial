@@ -3,17 +3,18 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Bell, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, ClipboardList, Clock3, LayoutDashboard,
-  Eye, History, Menu, PackageCheck, Plus, Search, Settings, ShoppingBag, TrendingUp, Users, X, Building2, CircleDollarSign,
+  Eye, History, Menu, PackageCheck, Plus, Search, Settings, ShoppingBag, TrendingUp, Users, X, Building2, CircleDollarSign, MessageSquare,
 } from 'lucide-react';
 import { crmApi, FeatureSetting, GatewayOrder, GatewayProduct, HistoryLog, InventoryItem, InventorySummary, UserProfile } from '@/lib/crm-api';
 import ViewEventsPanel from '@/components/ViewEventsPanel';
 import OnlinePresenceHistoryPanel from '@/components/OnlinePresenceHistoryPanel';
 import SuppliersPanel from '@/components/SuppliersPanel';
 import ProductCostsPanel from '@/components/ProductCostsPanel';
+import ChatInbox from '@/components/ChatInbox';
 
 type Status = 'Mới' | 'Đang xử lý' | 'Đã giao' | 'Đã hủy';
 type Order = { id: string; userId: string | number; customer: string; email: string; items: number; total: number; status: Status; createdAt: string; date: string; initials: string; tone: string };
-type PageType = 'dashboard' | 'orders' | 'customers' | 'products' | 'inventory' | 'suppliers' | 'product-costs' | 'view-events' | 'logs' | 'settings' | 'help';
+type PageType = 'dashboard' | 'orders' | 'customers' | 'products' | 'inventory' | 'suppliers' | 'product-costs' | 'view-events' | 'chat' | 'logs' | 'settings' | 'help';
 
 const formatVnd = (value: number) => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(value);
 const statusToLabel: Record<string, Status> = { pending: 'Mới', processing: 'Đang xử lý', completed: 'Đã giao', delivered: 'Đã giao', cancelled: 'Đã hủy' };
@@ -437,6 +438,7 @@ export default function Dashboard() {
           <button onClick={() => navigate('products')} className={`nav-item ${currentPage === 'products' ? 'active' : ''}`} style={{ border: 'none', background: 'none', cursor: 'pointer', width: '100%', textAlign: 'left' }}><PackageCheck size={18} /> Sản phẩm</button>
           {canManageProductCosts && <button onClick={() => navigate('suppliers')} className={`nav-item ${currentPage === 'suppliers' ? 'active' : ''}`} style={{ border: 'none', background: 'none', cursor: 'pointer', width: '100%', textAlign: 'left' }}><Building2 size={18} /> Nhà cung cấp</button>}
           {canManageProductCosts && <button onClick={() => openProductCostHistory()} className={`nav-item ${currentPage === 'product-costs' ? 'active' : ''}`} style={{ border: 'none', background: 'none', cursor: 'pointer', width: '100%', textAlign: 'left' }}><CircleDollarSign size={18} /> Giá nhập</button>}
+          {canManageProductCosts && <button onClick={() => navigate('chat')} className={`nav-item ${currentPage === 'chat' ? 'active' : ''}`} style={{ border: 'none', background: 'none', cursor: 'pointer', width: '100%', textAlign: 'left' }}><MessageSquare size={18} /> Tin nhắn</button>}
           <button onClick={() => navigate('inventory')} className={`nav-item ${currentPage === 'inventory' ? 'active' : ''}`} style={{ border: 'none', background: 'none', cursor: 'pointer', width: '100%', textAlign: 'left' }}><ClipboardList size={18} /> Tồn kho</button>
           <button onClick={() => navigate('view-events')} className={`nav-item ${currentPage === 'view-events' ? 'active' : ''}`} style={{ border: 'none', background: 'none', cursor: 'pointer', width: '100%', textAlign: 'left' }}><Eye size={18} /> Lượt xem</button>
           <button onClick={() => navigate('logs')} className={`nav-item ${currentPage === 'logs' ? 'active' : ''}`} style={{ border: 'none', background: 'none', cursor: 'pointer', width: '100%', textAlign: 'left' }}><History size={18} /> Nhật ký <span className="nav-count">{historyLogs.length}</span></button>
@@ -446,8 +448,9 @@ export default function Dashboard() {
       </aside>
 
       <section className="content">
-        <header className="topbar"><button className="mobile-menu" aria-label="Mở menu" onClick={() => setMobileMenuOpen((open) => !open)}><Menu size={20} /></button><div className="breadcrumbs"><span>Tổng quan</span><b>/</b><strong>{currentPage === 'dashboard' && 'Đơn hàng'}{currentPage === 'orders' && 'Đơn hàng'}{currentPage === 'customers' && 'Khách hàng'}{currentPage === 'products' && 'Sản phẩm'}{currentPage === 'inventory' && 'Tồn kho'}{currentPage === 'suppliers' && 'Nhà cung cấp'}{currentPage === 'product-costs' && 'Quản lý giá nhập'}{currentPage === 'view-events' && 'Lượt xem'}{currentPage === 'logs' && 'Nhật ký hoạt động'}{currentPage === 'settings' && 'Cài đặt'}{currentPage === 'help' && 'Trợ giúp'}</strong></div><div className="topbar-actions"><button className="icon-button" aria-label="Thông báo" onClick={() => setNotice('Bạn không có thông báo mới')}><Bell size={19} /><i /></button><div className="avatar avatar-dark top-avatar">{user?.username?.slice(0, 2).toUpperCase() || 'TH'}</div></div></header>
+        <header className="topbar"><button className="mobile-menu" aria-label="Mở menu" onClick={() => setMobileMenuOpen((open) => !open)}><Menu size={20} /></button><div className="breadcrumbs"><span>Tổng quan</span><b>/</b><strong>{currentPage === 'dashboard' && 'Đơn hàng'}{currentPage === 'orders' && 'Đơn hàng'}{currentPage === 'customers' && 'Khách hàng'}{currentPage === 'products' && 'Sản phẩm'}{currentPage === 'inventory' && 'Tồn kho'}{currentPage === 'suppliers' && 'Nhà cung cấp'}{currentPage === 'product-costs' && 'Quản lý giá nhập'}{currentPage === 'view-events' && 'Lượt xem'}{currentPage === 'chat' && 'Tin nhắn hỗ trợ'}{currentPage === 'logs' && 'Nhật ký hoạt động'}{currentPage === 'settings' && 'Cài đặt'}{currentPage === 'help' && 'Trợ giúp'}</strong></div><div className="topbar-actions"><button className="icon-button" aria-label="Thông báo" onClick={() => setNotice('Bạn không có thông báo mới')}><Bell size={19} /><i /></button><div className="avatar avatar-dark top-avatar">{user?.username?.slice(0, 2).toUpperCase() || 'TH'}</div></div></header>
         <div className="main-content">
+          {currentPage === 'chat' && canManageProductCosts && token && <ChatInbox token={token} />}
 
           {currentPage === 'dashboard' && (
             <>

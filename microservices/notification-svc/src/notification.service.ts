@@ -48,11 +48,51 @@ export class NotificationService {
         ? {
             title: 'Đơn hàng chờ xử lý',
             body: `Hiện có ${badgeCount} đơn hàng cần xử lý.`,
-            sound: 'default',
+            sound: 'default' as const,
           }
         : { contentAvailable: true }),
     }));
 
+    return this.sendExpoPush(payloads);
+  }
+
+  async sendCrmChatMessage(conversationId: string, senderName: string, preview: string) {
+    const admins = await this.dataSource.query(
+      'SELECT id FROM tbl_account WHERE role = ? AND status = 1',
+      ['admin'],
+    ) as Array<{ id: number | string }>;
+    if (!admins.length) {
+      return { success: true, sent: 0 };
+    }
+
+    const devices = await this.notificationDeviceRepository.find({
+      where: { userId: In(admins.map((admin) => String(admin.id))) },
+    });
+    const payloads = devices.map((device) => ({
+      to: device.pushToken,
+      channelId: 'chat',
+      badge: 1,
+      title: 'Tin nhắn mới từ khách hàng',
+      body: `${senderName}: ${preview}`.slice(0, 240),
+      sound: 'default' as const,
+      data: { type: 'crm_chat_message', conversationId, senderName },
+    }));
+    return this.sendExpoPush(payloads);
+  }
+
+  private async sendExpoPush(
+    payloads: Array<{
+      to: string;
+      channelId: string;
+      badge: number;
+      data: Record<string, string>;
+      title?: string;
+      body?: string;
+      sound?: 'default';
+      contentAvailable?: boolean;
+    }>,
+  ) {
+    if (!payloads.length) return { success: true, sent: 0 };
     let sent = 0;
     for (let index = 0; index < payloads.length; index += 100) {
       const batch = payloads.slice(index, index + 100);

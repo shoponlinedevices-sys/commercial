@@ -17,6 +17,7 @@ import { HistoryLogModule } from './history-log/history-log.module';
 import { ViewEventsModule } from './view-events/view-events.module';
 import { InventoryModule } from './inventory/inventory.module';
 import { SupplierCostsModule } from './supplier-costs/supplier-costs.module';
+import { ChatModule } from './chat/chat.module';
 
 @Module({
   imports: [
@@ -24,7 +25,7 @@ import { SupplierCostsModule } from './supplier-costs/supplier-costs.module';
       isGlobal: true,
       envFilePath: '.env',
     }),
-    GrpcClientsModule, IdentityModule, CartModule, ProductModule, AuthModule, AdsModule, OrderModule, NotificationModule, UserProfileModule, DeliveryAddressModule, PaymentMethodModule, EmailModule, FeatureSettingsModule, HistoryLogModule, ViewEventsModule, InventoryModule, SupplierCostsModule,
+    GrpcClientsModule, IdentityModule, CartModule, ProductModule, AuthModule, AdsModule, OrderModule, NotificationModule, UserProfileModule, DeliveryAddressModule, PaymentMethodModule, EmailModule, FeatureSettingsModule, HistoryLogModule, ViewEventsModule, InventoryModule, SupplierCostsModule, ChatModule,
   ],
 })
 export class AppModule {}
