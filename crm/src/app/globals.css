@@ -59,6 +59,11 @@
 .presence-export-note,.presence-export-message { color:var(--muted); font-size:11px; }
 .presence-export-message { color:var(--green); }
 
+.topbar-chat-button { display:inline-flex; align-items:center; gap:7px; padding:8px 11px; border:1px solid #d5e9df; border-radius:8px; color:var(--green); background:var(--soft-green); font-size:11px; font-weight:700; white-space:nowrap; }
+.topbar-chat-button:hover { background:#d5e9df; }
+@media (max-width:640px) { .topbar-actions { gap:12px; }.topbar-chat-button { padding:7px 9px; font-size:10px; } }
+@media (max-width:480px) { .topbar-chat-button { padding:7px; }.topbar-chat-button span { display:none; } }
+
 .chat-inbox-page { min-height:calc(100vh - 145px); }
 .chat-inbox-heading { display:flex; align-items:flex-end; justify-content:space-between; gap:18px; margin-bottom:22px; }
 .chat-inbox-heading h1 { margin:7px 0; font:800 27px Manrope,sans-serif; letter-spacing:-.8px; }
