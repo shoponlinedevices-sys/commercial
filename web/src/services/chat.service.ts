@@ -44,7 +44,7 @@ function getChatToken(): string {
 async function request<T>(
   path: string,
   visitorToken: string,
-  body?: Record<string, string>,
+  body?: Record<string, string | boolean>,
 ): Promise<T> {
   const headers: Record<string, string> = { 'X-Chat-Token': visitorToken };
   const accessToken = localStorage.getItem('access_token');
@@ -75,5 +75,11 @@ export const chatService = {
   },
   sendMessage(visitorToken: string, content: string) {
     return request<ChatMessage>('/chat/conversations/current/messages', visitorToken, { content });
+  },
+  getAdminTyping(visitorToken: string) {
+    return request<{ isTyping: boolean }>('/chat/conversations/current/typing', visitorToken);
+  },
+  setCustomerTyping(visitorToken: string, isTyping: boolean) {
+    return request<{ success: boolean }>('/chat/conversations/current/typing', visitorToken, { isTyping });
   },
 };

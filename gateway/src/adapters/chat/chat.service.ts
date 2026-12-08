@@ -21,6 +21,7 @@ interface ConversationRow {
   userId: number | string | null;
   customerName: string | null;
   lastMessage: string | null;
+  lastMessageSenderType?: 'customer' | 'admin' | null;
   lastMessageAt: Date | string | null;
   createdAt: Date | string;
   updatedAt: Date | string;
@@ -74,6 +75,18 @@ export class ChatService implements OnModuleInit {
           ON DELETE CASCADE
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     `);
+    await this.dataSource.query(`
+      CREATE TABLE IF NOT EXISTS tbl_chat_typing (
+        conversation_id BIGINT UNSIGNED NOT NULL,
+        sender_type ENUM('customer', 'admin') NOT NULL,
+        is_typing TINYINT(1) NOT NULL DEFAULT 0,
+        updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (conversation_id, sender_type),
+        CONSTRAINT fk_chat_typing_conversation
+          FOREIGN KEY (conversation_id) REFERENCES tbl_chat_conversations(id)
+          ON DELETE CASCADE
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
   }
 
   async getOrCreateConversation(visitorToken: string, user?: ChatUser) {
@@ -106,6 +119,8 @@ export class ChatService implements OnModuleInit {
           WHERE m.conversation_id = c.id ORDER BY m.id DESC LIMIT 1) AS lastMessage,
          (SELECT m.created_at FROM tbl_chat_messages m
           WHERE m.conversation_id = c.id ORDER BY m.id DESC LIMIT 1) AS lastMessageAt,
+         (SELECT m.sender_type FROM tbl_chat_messages m
+          WHERE m.conversation_id = c.id ORDER BY m.id DESC LIMIT 1) AS lastMessageSenderType,
          c.created_at AS createdAt,
          c.updated_at AS updatedAt
        FROM tbl_chat_conversations c
@@ -166,6 +181,40 @@ export class ChatService implements OnModuleInit {
       this.customerName(user),
       content,
     );
+  }
+
+  async setTypingStatus(
+    conversationId: string,
+    senderType: 'customer' | 'admin',
+    isTyping: boolean,
+  ) {
+    const id = this.validateConversationId(conversationId);
+    const [conversation] = await this.dataSource.query(
+      'SELECT id FROM tbl_chat_conversations WHERE id = ? LIMIT 1',
+      [id],
+    );
+    if (!conversation) {
+      throw new NotFoundException('Không tìm thấy cuộc trò chuyện');
+    }
+    await this.dataSource.query(
+      `INSERT INTO tbl_chat_typing (conversation_id, sender_type, is_typing)
+       VALUES (?, ?, ?)
+       ON DUPLICATE KEY UPDATE is_typing = VALUES(is_typing), updated_at = CURRENT_TIMESTAMP`,
+      [id, senderType, isTyping ? 1 : 0],
+    );
+    return { success: true };
+  }
+
+  async getTypingStatus(conversationId: string, senderType: 'customer' | 'admin') {
+    const id = this.validateConversationId(conversationId);
+    const [row] = await this.dataSource.query(
+      `SELECT IF(is_typing = 1 AND updated_at >= DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 10 SECOND), 1, 0) AS isTyping
+       FROM tbl_chat_typing
+       WHERE conversation_id = ? AND sender_type = ?
+       LIMIT 1`,
+      [id, senderType],
+    ) as Array<{ isTyping: number | string }>;
+    return { isTyping: Number(row?.isTyping || 0) === 1 };
   }
 
   private async getAccessibleConversation(
@@ -260,6 +309,10 @@ export class ChatService implements OnModuleInit {
       'UPDATE tbl_chat_conversations SET updated_at = CURRENT_TIMESTAMP WHERE id = ?',
       [conversationId],
     );
+    await this.dataSource.query(
+      'UPDATE tbl_chat_typing SET is_typing = 0, updated_at = CURRENT_TIMESTAMP WHERE conversation_id = ? AND sender_type = ?',
+      [conversationId, senderType],
+    );
     const savedMessage = this.toMessage(message);
     if (senderType === 'customer') {
       try {
@@ -287,6 +340,7 @@ export class ChatService implements OnModuleInit {
       userId: row.userId === null ? null : String(row.userId),
       customerName: row.customerName || 'Khách vãng lai',
       lastMessage: row.lastMessage,
+      lastMessageSenderType: row.lastMessageSenderType || null,
       lastMessageAt: row.lastMessageAt ? this.toIsoDate(row.lastMessageAt) : null,
       createdAt: this.toIsoDate(row.createdAt),
       updatedAt: this.toIsoDate(row.updatedAt),

@@ -1,55 +1,114 @@
 'use client';
 
-import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { MessageCircle, Send, X } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { chatService, ChatMessage } from '@/services/chat.service';
 
 const formatTime = (value: string) => new Date(value).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+const isMessageAfter = (messageId: string, previousId: string) =>
+  messageId.length > previousId.length || (messageId.length === previousId.length && messageId > previousId);
 
 export default function ChatWidget() {
   const { isAuthenticated, user } = useAuth();
   const [open, setOpen] = useState(false);
+  const [chatStarted, setChatStarted] = useState(false);
   const [visitorToken, setVisitorToken] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState('');
+  const [adminTyping, setAdminTyping] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
+  const openRef = useRef(open);
+  const knownMessageIds = useRef(new Set<string>());
+  const initializedMessages = useRef(false);
+  const conversationInitialized = useRef(false);
+  const isDrafting = Boolean(draft.trim());
+  const shouldPoll = open || chatStarted;
 
   useEffect(() => {
     setVisitorToken(chatService.getChatToken());
+    setChatStarted(localStorage.getItem('commercial_chat_started') === 'true');
   }, []);
 
+  useEffect(() => {
+    conversationInitialized.current = false;
+    initializedMessages.current = false;
+    knownMessageIds.current.clear();
+  }, [visitorToken]);
+
+  useEffect(() => {
+    openRef.current = open;
+    if (open) setUnreadCount(0);
+  }, [open]);
+
   const refreshMessages = useCallback(async (token: string) => {
-    setMessages(await chatService.getMessages(token));
+    const nextMessages = await chatService.getMessages(token);
+    const adminMessages = nextMessages.filter((message) => message.senderType === 'admin');
+    const latestAdminMessageId = adminMessages[adminMessages.length - 1]?.id;
+    const lastSeenKey = `commercial_chat_last_seen_admin_${token}`;
+    if (initializedMessages.current) {
+      const newIncoming = adminMessages.filter((message) => !knownMessageIds.current.has(message.id));
+      if (!openRef.current && newIncoming.length) {
+        setUnreadCount((count) => count + newIncoming.length);
+      }
+    } else {
+      const lastSeenId = localStorage.getItem(lastSeenKey);
+      if (!openRef.current && lastSeenId) {
+        const unreadMessages = adminMessages.filter((message) => isMessageAfter(message.id, lastSeenId));
+        if (unreadMessages.length) setUnreadCount(unreadMessages.length);
+      }
+      initializedMessages.current = true;
+    }
+    if (latestAdminMessageId && (openRef.current || !localStorage.getItem(lastSeenKey))) {
+      localStorage.setItem(lastSeenKey, latestAdminMessageId);
+    }
+    nextMessages.forEach((message) => knownMessageIds.current.add(message.id));
+    setMessages(nextMessages);
     setError('');
   }, []);
 
   useEffect(() => {
-    if (!open || !visitorToken) return;
+    if (!shouldPoll || !visitorToken) return;
     let active = true;
     const refresh = async () => {
       try {
+        if (!conversationInitialized.current) {
+          await chatService.getOrCreateConversation(visitorToken);
+          conversationInitialized.current = true;
+        }
         await refreshMessages(visitorToken);
+        if (openRef.current) {
+          const typing = await chatService.getAdminTyping(visitorToken);
+          if (active) setAdminTyping(typing.isTyping);
+        }
       } catch (requestError) {
         if (active) setError(requestError instanceof Error ? requestError.message : 'Không thể tải tin nhắn');
       }
     };
-    const initialize = async () => {
-      try {
-        await chatService.getOrCreateConversation(visitorToken);
-        await refresh();
-      } catch (requestError) {
-        if (active) setError(requestError instanceof Error ? requestError.message : 'Không thể mở cuộc trò chuyện');
-      }
-    };
-    void initialize();
-    const intervalId = window.setInterval(refresh, 4000);
+    void refresh();
+    const intervalId = window.setInterval(refresh, 3000);
     return () => {
       active = false;
       window.clearInterval(intervalId);
     };
-  }, [open, visitorToken, user?.id, refreshMessages]);
+  }, [shouldPoll, visitorToken, user?.id, refreshMessages]);
+
+  useEffect(() => {
+    if (!open || !visitorToken || !isDrafting) return;
+    const updateTyping = () => chatService
+      .setCustomerTyping(visitorToken, true)
+      .catch((requestError) => setError(requestError instanceof Error ? requestError.message : 'Không thể cập nhật trạng thái soạn tin'));
+    void updateTyping();
+    const intervalId = window.setInterval(updateTyping, 3000);
+    return () => {
+      window.clearInterval(intervalId);
+      void chatService.setCustomerTyping(visitorToken, false).catch((requestError) => {
+        setError(requestError instanceof Error ? requestError.message : 'Không thể cập nhật trạng thái soạn tin');
+      });
+    };
+  }, [open, visitorToken, isDrafting]);
 
   const send = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -95,6 +154,7 @@ export default function ChatWidget() {
                 </div>
               </div>
             ))}
+            {adminTyping && <p className="text-xs italic text-slate-500" aria-live="polite">Nhân viên hỗ trợ đang soạn tin nhắn...</p>}
             {!messages.length && !error && <p className="py-8 text-center text-sm text-slate-500">Hãy gửi lời nhắn, nhân viên hỗ trợ sẽ phản hồi tại đây.</p>}
             {error && <p role="alert" className="rounded-lg bg-red-50 p-2 text-xs text-red-700">{error}</p>}
           </div>
@@ -115,11 +175,29 @@ export default function ChatWidget() {
       )}
       <button
         type="button"
-        onClick={() => setOpen((value) => !value)}
+        onClick={() => setOpen((value) => {
+          const next = !value;
+          if (next) {
+            setChatStarted(true);
+            localStorage.setItem('commercial_chat_started', 'true');
+            const adminMessages = messages.filter((message) => message.senderType === 'admin');
+            const latestAdminMessageId = adminMessages[adminMessages.length - 1]?.id;
+            if (visitorToken && latestAdminMessageId) {
+              localStorage.setItem(`commercial_chat_last_seen_admin_${visitorToken}`, latestAdminMessageId);
+            }
+            setUnreadCount(0);
+          }
+          return next;
+        })}
         aria-label={open ? 'Đóng chat' : 'Mở chat hỗ trợ'}
-        className="ml-auto flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform hover:scale-105"
+        className="relative ml-auto flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform hover:scale-105"
       >
         {open ? <X size={23} /> : <MessageCircle size={24} />}
+        {!open && unreadCount > 0 && (
+          <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white" aria-label={`${unreadCount} tin nhắn chưa đọc`}>
+            {unreadCount > 99 ? '99+' : unreadCount}
+          </span>
+        )}
       </button>
     </div>
   );

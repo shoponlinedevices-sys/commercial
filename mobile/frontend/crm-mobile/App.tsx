@@ -81,6 +81,7 @@ function CrmApp() {
   const [devicePushToken, setDevicePushToken] = useState<string | null>(null);
   const [chatNotification, setChatNotification] = useState<ChatNotification | null>(null);
   const [targetConversationId, setTargetConversationId] = useState<string | null>(null);
+  const [unansweredChatCount, setUnansweredChatCount] = useState(0);
   const [screen, setScreen] = useState<Screen>('Tổng quan');
   const [booting, setBooting] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -142,6 +143,32 @@ function CrmApp() {
 
   const isAdmin = user?.role === 'admin';
   const visibleScreens = useMemo(() => screens.filter((item) => isAdmin || !['Nhà cung cấp', 'Giá nhập', 'Tin nhắn'].includes(item.name)), [isAdmin]);
+
+  useEffect(() => {
+    if (!token || !isAdmin) {
+      setUnansweredChatCount(0);
+      return;
+    }
+    let active = true;
+    const refreshChatCount = async () => {
+      try {
+        const conversations = await crmApi.getChatConversations(token);
+        if (active) {
+          setUnansweredChatCount(conversations.filter((conversation) =>
+            conversation.lastMessageSenderType === 'customer',
+          ).length);
+        }
+      } catch (requestError) {
+        if (active) setError(asError(requestError));
+      }
+    };
+    void refreshChatCount();
+    const intervalId = setInterval(() => void refreshChatCount(), 5000);
+    return () => {
+      active = false;
+      clearInterval(intervalId);
+    };
+  }, [isAdmin, token]);
 
   const loadData = useCallback(async (activeToken: string, activeUser: User) => {
     setLoading(true);
@@ -232,15 +259,11 @@ function CrmApp() {
         body: notification.request.content.body || 'Bạn có tin nhắn hỗ trợ mới.',
       });
       setTargetConversationId(data.conversationId);
-      if (screen !== 'Tin nhắn') {
-        void Notifications.getBadgeCountAsync()
-          .then((count) => Notifications.setBadgeCountAsync(count + 1))
-          .catch((notificationError) => setError(asError(notificationError)));
-      }
     });
     const response = Notifications.addNotificationResponseReceivedListener((notificationResponse) => {
       const data = notificationResponse.notification.request.content.data;
       if (data.type !== 'crm_chat_message') return;
+      if (typeof data.conversationId === 'string') setTargetConversationId(data.conversationId);
       setChatNotification(null);
       setScreen('Tin nhắn');
     });
@@ -257,13 +280,13 @@ function CrmApp() {
   }, [chatNotification]);
 
   useEffect(() => {
-    if (!isAdmin || screen !== 'Tin nhắn') return;
+    if (!isAdmin) return;
     const pendingOrderCount = orders.filter((order) =>
       ['pending', 'new'].includes(order.status.toLowerCase()),
     ).length;
-    void Notifications.setBadgeCountAsync(pendingOrderCount)
+    void Notifications.setBadgeCountAsync(pendingOrderCount + unansweredChatCount)
       .catch((notificationError) => setError(asError(notificationError)));
-  }, [isAdmin, orders, screen]);
+  }, [isAdmin, orders, unansweredChatCount]);
 
   useEffect(() => {
     if (!token || screen !== 'Tổng quan') return;
@@ -837,7 +860,7 @@ function CrmApp() {
         <Pressable onPress={() => void onRefresh()} style={styles.iconButton}><Ionicons name="refresh-outline" size={21} color="#167a62" /></Pressable>
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabBar} contentContainerStyle={styles.tabs}>
-        {visibleScreens.map((item) => <Pressable key={item.name} hitSlop={{ top: 5, bottom: 5 }} accessibilityLabel={item.name} onPress={() => { setScreen(item.name); setQuery(''); if (item.name === 'Lượt xem') void loadViews(1, appliedViewFilters); }} style={[styles.tab, screen === item.name && styles.tabActive]}><Ionicons name={item.icon} size={12} color={screen === item.name ? '#fff' : '#56716a'} /><Text style={[styles.tabText, screen === item.name && styles.tabTextActive]}>{item.name}</Text></Pressable>)}
+        {visibleScreens.map((item) => <Pressable key={item.name} hitSlop={{ top: 5, bottom: 5 }} accessibilityLabel={`${item.name}${item.name === 'Tin nhắn' && unansweredChatCount > 0 ? `, ${unansweredChatCount} cuộc trò chuyện cần phản hồi` : ''}`} onPress={() => { setScreen(item.name); setQuery(''); if (item.name === 'Lượt xem') void loadViews(1, appliedViewFilters); }} style={[styles.tab, screen === item.name && styles.tabActive]}><Ionicons name={item.icon} size={12} color={screen === item.name ? '#fff' : '#56716a'} /><Text style={[styles.tabText, screen === item.name && styles.tabTextActive]}>{item.name}</Text>{item.name === 'Tin nhắn' && unansweredChatCount > 0 ? <View style={styles.tabBadge}><Text style={styles.tabBadgeText}>{unansweredChatCount > 99 ? '99+' : unansweredChatCount}</Text></View> : null}</Pressable>)}
       </ScrollView>
       <ScrollView
         style={styles.body}
@@ -939,6 +962,8 @@ const styles = StyleSheet.create({
   tabActive: { backgroundColor: '#167a62' },
   tabText: { color: '#56716a', fontWeight: '600', fontSize: 11 },
   tabTextActive: { color: '#fff' },
+  tabBadge: { minWidth: 16, height: 16, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, borderRadius: 8, backgroundColor: '#d64c4c' },
+  tabBadgeText: { color: '#fff', fontSize: 9, fontWeight: '800' },
   body: { flex: 1 },
   bodyContent: { padding: 16, paddingBottom: 38, gap: 14 },
   greeting: { color: '#173d33', fontWeight: '800', fontSize: 25, marginTop: 4 },

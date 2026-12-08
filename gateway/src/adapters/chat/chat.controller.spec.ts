@@ -17,7 +17,7 @@ test('optional JWT guard allows website chat requests without an Authorization h
 });
 
 test('administrator inbox endpoints require a JWT and an administrator role', () => {
-  for (const method of ['listConversations', 'listAdminMessages', 'sendAdminMessage']) {
+  for (const method of ['listConversations', 'listAdminMessages', 'sendAdminMessage', 'getAdminTyping', 'setAdminTyping']) {
     const guards = Reflect.getMetadata(
       GUARDS_METADATA,
       ChatController.prototype[method as keyof ChatController],
@@ -28,7 +28,7 @@ test('administrator inbox endpoints require a JWT and an administrator role', ()
 });
 
 test('website chat endpoints allow guests and optionally authenticate customers', () => {
-  for (const method of ['getOrCreateCurrent', 'currentMessages', 'sendCurrentMessage']) {
+  for (const method of ['getOrCreateCurrent', 'currentMessages', 'sendCurrentMessage', 'currentTyping', 'setCurrentTyping']) {
     const handler = ChatController.prototype[method as keyof ChatController];
     const guards = Reflect.getMetadata(GUARDS_METADATA, handler) as unknown[];
     assert.ok(guards.includes(OptionalJwtAuthGuard));

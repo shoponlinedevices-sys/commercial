@@ -61,6 +61,7 @@
 
 .topbar-chat-button { display:inline-flex; align-items:center; gap:7px; padding:8px 11px; border:1px solid #d5e9df; border-radius:8px; color:var(--green); background:var(--soft-green); font-size:11px; font-weight:700; white-space:nowrap; }
 .topbar-chat-button:hover { background:#d5e9df; }
+.chat-unread-count { display:grid; min-width:19px; height:19px; place-items:center; padding:0 5px; border-radius:12px; color:#fff; background:#d64c4c; font-size:10px; }
 @media (max-width:640px) { .topbar-actions { gap:12px; }.topbar-chat-button { padding:7px 9px; font-size:10px; } }
 @media (max-width:480px) { .topbar-chat-button { padding:7px; }.topbar-chat-button span { display:none; } }
 
@@ -76,6 +77,8 @@
 .chat-thread:hover,.chat-thread.selected { background:#eaf4ef; }
 .chat-thread-avatar { display:grid; flex:0 0 38px; width:38px; height:38px; place-items:center; border-radius:50%; color:var(--green); background:#dceee5; font-size:13px; font-weight:800; }
 .chat-thread-copy { display:grid; min-width:0; flex:1; gap:4px; }
+.chat-thread-name { display:flex; min-width:0; align-items:center; justify-content:space-between; gap:5px; }
+.chat-thread-new { flex-shrink:0; color:#b24646; font-size:9px; font-weight:700; }
 .chat-thread-copy strong,.chat-thread-header strong { overflow:hidden; color:#31443e; font-size:12px; text-overflow:ellipsis; white-space:nowrap; }
 .chat-thread-copy small { overflow:hidden; color:#83908b; font-size:11px; text-overflow:ellipsis; white-space:nowrap; }
 .chat-thread-copy time { color:#a0aaa6; font-size:9px; }

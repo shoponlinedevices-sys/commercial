@@ -15,9 +15,11 @@ export default function ChatInbox({ token }: Props) {
   const [selectedId, setSelectedId] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState('');
+  const [customerTyping, setCustomerTyping] = useState(false);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
+  const isDrafting = Boolean(draft.trim());
 
   const latestToken = () => (typeof window !== 'undefined' && localStorage.getItem('crm_access_token')) || token;
   const refreshConversations = useCallback(async () => {
@@ -52,6 +54,8 @@ export default function ChatInbox({ token }: Props) {
           setMessages(items);
           setError('');
         }
+        const typing = await crmApi.getCustomerTyping(latestToken(), selectedId);
+        if (active) setCustomerTyping(typing.isTyping);
       } catch (requestError) {
         if (active) setError(requestError instanceof Error ? requestError.message : 'Không thể tải tin nhắn');
       }
@@ -63,6 +67,23 @@ export default function ChatInbox({ token }: Props) {
       window.clearInterval(intervalId);
     };
   }, [selectedId, token]);
+
+  useEffect(() => {
+    if (!selectedId) return;
+    const updateTyping = (isTyping: boolean) => crmApi
+      .setAdminTyping(latestToken(), selectedId, isTyping)
+      .catch((requestError) => setError(requestError instanceof Error ? requestError.message : 'Không thể cập nhật trạng thái soạn tin'));
+    if (!isDrafting) {
+      void updateTyping(false);
+      return;
+    }
+    void updateTyping(true);
+    const intervalId = window.setInterval(() => void updateTyping(true), 3000);
+    return () => {
+      window.clearInterval(intervalId);
+      void updateTyping(false);
+    };
+  }, [selectedId, token, isDrafting]);
 
   const send = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -114,7 +135,10 @@ export default function ChatInbox({ token }: Props) {
             >
               <span className="chat-thread-avatar">{conversation.customerName.slice(0, 1).toUpperCase()}</span>
               <span className="chat-thread-copy">
-                <strong>{conversation.customerName}</strong>
+                <span className="chat-thread-name">
+                  <strong>{conversation.customerName}</strong>
+                  {conversation.lastMessageSenderType === 'customer' && <b className="chat-thread-new">Chờ phản hồi</b>}
+                </span>
                 <small>{conversation.lastMessage || 'Bắt đầu trò chuyện'}</small>
                 <time>{formatTime(conversation.lastMessageAt)}</time>
               </span>
@@ -137,6 +161,7 @@ export default function ChatInbox({ token }: Props) {
                     </div>
                   </div>
                 ))}
+                {customerTyping && <p className="chat-typing-indicator" aria-live="polite">{selected.customerName} đang soạn tin nhắn...</p>}
                 {!messages.length && <p className="chat-inbox-empty">Chưa có tin nhắn. Gửi lời chào tới khách hàng.</p>}
               </div>
               <form className="chat-compose" onSubmit={send}>

@@ -8,9 +8,11 @@ export default function ChatInbox({ token, initialConversationId }: { token: str
   const [selectedId, setSelectedId] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState('');
+  const [customerTyping, setCustomerTyping] = useState(false);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
+  const isDrafting = Boolean(draft.trim());
   const activeToken = useCallback(async () => (await loadSession())?.token || token, [token]);
 
   useEffect(() => {
@@ -49,6 +51,8 @@ export default function ChatInbox({ token, initialConversationId }: { token: str
           setMessages(items);
           setError('');
         }
+        const typing = await crmApi.getCustomerTyping(await activeToken(), selectedId);
+        if (active) setCustomerTyping(typing.isTyping);
       } catch (requestError) {
         if (active) setError(requestError instanceof Error ? requestError.message : 'Không thể tải tin nhắn');
       }
@@ -60,6 +64,27 @@ export default function ChatInbox({ token, initialConversationId }: { token: str
       clearInterval(intervalId);
     };
   }, [selectedId, activeToken]);
+
+  useEffect(() => {
+    if (!selectedId) return;
+    const updateTyping = async (isTyping: boolean) => {
+      try {
+        await crmApi.setAdminTyping(await activeToken(), selectedId, isTyping);
+      } catch (requestError) {
+        setError(requestError instanceof Error ? requestError.message : 'Không thể cập nhật trạng thái soạn tin');
+      }
+    };
+    if (!isDrafting) {
+      void updateTyping(false);
+      return;
+    }
+    void updateTyping(true);
+    const intervalId = setInterval(() => void updateTyping(true), 3000);
+    return () => {
+      clearInterval(intervalId);
+      void updateTyping(false);
+    };
+  }, [selectedId, activeToken, isDrafting]);
 
   const send = async () => {
     const content = draft.trim();
@@ -109,7 +134,10 @@ export default function ChatInbox({ token, initialConversationId }: { token: str
             >
               <View style={styles.avatar}><Text style={styles.avatarText}>{conversation.customerName.slice(0, 1).toUpperCase()}</Text></View>
               <View style={styles.flex}>
-                <Text numberOfLines={1} style={styles.conversationName}>{conversation.customerName}</Text>
+                <View style={styles.conversationTitle}>
+                  <Text numberOfLines={1} style={styles.conversationName}>{conversation.customerName}</Text>
+                  {conversation.lastMessageSenderType === 'customer' ? <Text style={styles.newMessageBadge}>Chờ trả lời</Text> : null}
+                </View>
                 <Text numberOfLines={1} style={styles.conversationPreview}>{conversation.lastMessage || 'Bắt đầu trò chuyện'}</Text>
               </View>
             </Pressable>
@@ -137,6 +165,7 @@ export default function ChatInbox({ token, initialConversationId }: { token: str
                 </View>
               </View>
             ))}
+            {customerTyping ? <Text style={styles.typingIndicator}>{selected.customerName} đang soạn tin nhắn...</Text> : null}
             {!messages.length ? <Text style={styles.empty}>Chưa có tin nhắn. Gửi lời chào tới khách hàng.</Text> : null}
           </ScrollView>
           <View style={styles.composer}>
@@ -186,6 +215,8 @@ const styles = StyleSheet.create({
   avatar: { width: 32, height: 32, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#dceee5' },
   avatarText: { color: '#167a62', fontSize: 12, fontWeight: '800' },
   conversationName: { color: '#30463e', fontSize: 11, fontWeight: '700' },
+  conversationTitle: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  newMessageBadge: { color: '#b24646', fontSize: 8, fontWeight: '800' },
   conversationPreview: { color: '#899891', fontSize: 9, marginTop: 3 },
   messageCard: { overflow: 'hidden', borderRadius: 16, borderWidth: 1, borderColor: '#e8eeeb', backgroundColor: '#fff' },
   messageHeader: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: '#e3ece7' },
@@ -200,6 +231,7 @@ const styles = StyleSheet.create({
   messageTextAdmin: { color: '#245340' },
   messageTime: { marginTop: 4, color: '#98a49f', fontSize: 8, textAlign: 'right' },
   messageTimeAdmin: { color: '#789284' },
+  typingIndicator: { color: '#82938d', fontSize: 10, fontStyle: 'italic', paddingHorizontal: 2 },
   composer: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, padding: 10, borderTopWidth: StyleSheet.hairlineWidth, borderColor: '#e3ece7' },
   input: { flex: 1, minHeight: 42, maxHeight: 90, paddingHorizontal: 12, paddingVertical: 10, borderWidth: 1, borderColor: '#dfe9e4', borderRadius: 12, color: '#183d32', backgroundColor: '#fbfdfc', fontSize: 12 },
   sendButton: { width: 42, height: 42, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: '#167a62' },

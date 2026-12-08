@@ -15,6 +15,7 @@ export type ChatConversation = {
   userId: string | null;
   customerName: string;
   lastMessage: string | null;
+  lastMessageSenderType?: 'customer' | 'admin' | null;
   lastMessageAt: string | null;
   createdAt: string;
   updatedAt: string;
@@ -229,6 +230,14 @@ export const crmApi = {
   sendChatMessage(token: string, conversationId: string, content: string) {
     return request<ChatMessage>(`/chat/conversations/${encodeURIComponent(conversationId)}/messages`, {
       method: 'POST', body: JSON.stringify({ content }),
+    }, token);
+  },
+  getCustomerTyping(token: string, conversationId: string) {
+    return request<{ isTyping: boolean }>(`/chat/conversations/${encodeURIComponent(conversationId)}/typing`, {}, token);
+  },
+  setAdminTyping(token: string, conversationId: string, isTyping: boolean) {
+    return request<{ success: boolean }>(`/chat/conversations/${encodeURIComponent(conversationId)}/typing`, {
+      method: 'POST', body: JSON.stringify({ isTyping }),
     }, token);
   },
   getOrders(token: string, filters?: { from?: string; to?: string; statuses?: string[] }) {

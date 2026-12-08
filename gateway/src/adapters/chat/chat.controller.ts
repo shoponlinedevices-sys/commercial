@@ -61,6 +61,32 @@ export class ChatController {
     return this.chatService.sendCustomerMessage(visitorToken, body.content, request.user);
   }
 
+  @Get('conversations/current/typing')
+  @Public()
+  @UseGuards(OptionalJwtAuthGuard)
+  async currentTyping(
+    @Headers('x-chat-token') visitorToken: string,
+    @Req() request: ChatRequest,
+  ) {
+    const conversation = await this.chatService.getOrCreateConversation(visitorToken, request.user);
+    return this.chatService.getTypingStatus(String(conversation.id), 'admin');
+  }
+
+  @Post('conversations/current/typing')
+  @Public()
+  @UseGuards(OptionalJwtAuthGuard)
+  async setCurrentTyping(
+    @Headers('x-chat-token') visitorToken: string,
+    @Body() body: { isTyping?: unknown },
+    @Req() request: ChatRequest,
+  ) {
+    if (typeof body?.isTyping !== 'boolean') {
+      throw new BadRequestException('isTyping phải là giá trị boolean');
+    }
+    const conversation = await this.chatService.getOrCreateConversation(visitorToken, request.user);
+    return this.chatService.setTypingStatus(String(conversation.id), 'customer', body.isTyping);
+  }
+
   @Get('conversations')
   @UseGuards(JwtAuthGuard, ChatAdminGuard)
   @ApiBearerAuth()
@@ -87,5 +113,22 @@ export class ChatController {
       throw new BadRequestException('content phải là chuỗi ký tự');
     }
     return this.chatService.sendAdminMessage(id, request.user, body.content);
+  }
+
+  @Get('conversations/:id/typing')
+  @UseGuards(JwtAuthGuard, ChatAdminGuard)
+  @ApiBearerAuth()
+  getAdminTyping(@Param('id') id: string) {
+    return this.chatService.getTypingStatus(id, 'customer');
+  }
+
+  @Post('conversations/:id/typing')
+  @UseGuards(JwtAuthGuard, ChatAdminGuard)
+  @ApiBearerAuth()
+  setAdminTyping(@Param('id') id: string, @Body() body: { isTyping?: unknown }) {
+    if (typeof body?.isTyping !== 'boolean') {
+      throw new BadRequestException('isTyping phải là giá trị boolean');
+    }
+    return this.chatService.setTypingStatus(id, 'admin', body.isTyping);
   }
 }

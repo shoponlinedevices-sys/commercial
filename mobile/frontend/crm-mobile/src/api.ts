@@ -53,6 +53,7 @@ export type ViewStats = {
 };
 export type ChatConversation = {
   id: string; userId: string | null; customerName: string; lastMessage: string | null;
+  lastMessageSenderType?: 'customer' | 'admin' | null;
   lastMessageAt: string | null; createdAt: string; updatedAt: string;
 };
 export type ChatMessage = {
@@ -131,6 +132,8 @@ export const crmApi = {
   getChatConversations: (token: string) => request<ChatConversation[]>('/chat/conversations', token),
   getChatMessages: (token: string, conversationId: string) => request<ChatMessage[]>(`/chat/conversations/${encodeURIComponent(conversationId)}/messages`, token),
   sendChatMessage: (token: string, conversationId: string, content: string) => request<ChatMessage>(`/chat/conversations/${encodeURIComponent(conversationId)}/messages`, token, { method: 'POST', body: JSON.stringify({ content }) }),
+  getCustomerTyping: (token: string, conversationId: string) => request<{ isTyping: boolean }>(`/chat/conversations/${encodeURIComponent(conversationId)}/typing`, token),
+  setAdminTyping: (token: string, conversationId: string, isTyping: boolean) => request<{ success: boolean }>(`/chat/conversations/${encodeURIComponent(conversationId)}/typing`, token, { method: 'POST', body: JSON.stringify({ isTyping }) }),
   registerPushDevice: (token: string, pushToken: string) => request<{ success: boolean }>('/notifications/devices', token, { method: 'POST', body: JSON.stringify({ pushToken }) }),
   unregisterPushDevice: (token: string, pushToken: string) => request<{ success: boolean }>('/notifications/devices', token, { method: 'DELETE', body: JSON.stringify({ pushToken }) }),
   getOrders: (token: string, filters: { from?: string; to?: string; statuses?: string[] } = {}) => {
