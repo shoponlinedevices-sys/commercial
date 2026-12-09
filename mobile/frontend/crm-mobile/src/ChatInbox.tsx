@@ -150,6 +150,7 @@ export default function ChatInbox({ token, initialConversationId }: { token: str
             <View style={styles.flex}>
               <Text style={styles.sectionTitle}>{selected.customerName}</Text>
               <Text style={styles.subtitle}>{selected.userId ? `Tài khoản #${selected.userId}` : 'Khách chưa đăng nhập'}</Text>
+              {customerTyping ? <Text style={styles.typingIndicator} accessibilityLiveRegion="polite">{selected.customerName} đang soạn tin nhắn...</Text> : null}
             </View>
             <Ionicons name="ellipse" size={9} color="#43a77a" />
             <Text style={styles.onlineLabel}>Đang hỗ trợ</Text>
@@ -165,7 +166,6 @@ export default function ChatInbox({ token, initialConversationId }: { token: str
                 </View>
               </View>
             ))}
-            {customerTyping ? <Text style={styles.typingIndicator}>{selected.customerName} đang soạn tin nhắn...</Text> : null}
             {!messages.length ? <Text style={styles.empty}>Chưa có tin nhắn. Gửi lời chào tới khách hàng.</Text> : null}
           </ScrollView>
           <View style={styles.composer}>

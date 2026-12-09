@@ -134,7 +134,9 @@ export default function ChatWidget() {
           <header className="flex items-center justify-between bg-primary px-4 py-3 text-primary-foreground">
             <div>
               <h2 className="font-semibold">Hỗ trợ khách hàng</h2>
-              <p className="text-xs opacity-85">Chúng tôi sẵn sàng giúp bạn</p>
+              <p className="text-xs opacity-85" aria-live="polite">
+                {adminTyping ? 'Nhân viên hỗ trợ đang soạn tin nhắn...' : 'Chúng tôi sẵn sàng giúp bạn'}
+              </p>
             </div>
             <button type="button" onClick={() => setOpen(false)} aria-label="Đóng chat" className="rounded-full p-1 hover:bg-white/15">
               <X size={19} />
@@ -154,7 +156,6 @@ export default function ChatWidget() {
                 </div>
               </div>
             ))}
-            {adminTyping && <p className="text-xs italic text-slate-500" aria-live="polite">Nhân viên hỗ trợ đang soạn tin nhắn...</p>}
             {!messages.length && !error && <p className="py-8 text-center text-sm text-slate-500">Hãy gửi lời nhắn, nhân viên hỗ trợ sẽ phản hồi tại đây.</p>}
             {error && <p role="alert" className="rounded-lg bg-red-50 p-2 text-xs text-red-700">{error}</p>}
           </div>

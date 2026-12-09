@@ -150,7 +150,11 @@ export default function ChatInbox({ token }: Props) {
             <>
               <header className="chat-thread-header">
                 <span className="chat-thread-avatar">{selected.customerName.slice(0, 1).toUpperCase()}</span>
-                <div><strong>{selected.customerName}</strong><small>{selected.userId ? `Tài khoản #${selected.userId}` : 'Khách chưa đăng nhập'}</small></div>
+                <div>
+                  <strong>{selected.customerName}</strong>
+                  <small>{selected.userId ? `Tài khoản #${selected.userId}` : 'Khách chưa đăng nhập'}</small>
+                  {customerTyping && <small className="chat-typing-indicator" aria-live="polite">{selected.customerName} đang soạn tin nhắn...</small>}
+                </div>
               </header>
               <div className="chat-thread-messages" aria-live="polite">
                 {messages.map((message) => (
@@ -161,7 +165,6 @@ export default function ChatInbox({ token }: Props) {
                     </div>
                   </div>
                 ))}
-                {customerTyping && <p className="chat-typing-indicator" aria-live="polite">{selected.customerName} đang soạn tin nhắn...</p>}
                 {!messages.length && <p className="chat-inbox-empty">Chưa có tin nhắn. Gửi lời chào tới khách hàng.</p>}
               </div>
               <form className="chat-compose" onSubmit={send}>
