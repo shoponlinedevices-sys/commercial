@@ -2,6 +2,7 @@
 
 import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { MessageCircle, Send, X } from 'lucide-react';
+import { usePathname } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { chatService, ChatMessage } from '@/services/chat.service';
 
@@ -11,7 +12,9 @@ const isMessageAfter = (messageId: string, previousId: string) =>
 
 export default function ChatWidget() {
   const { isAuthenticated, user } = useAuth();
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [showPrompt, setShowPrompt] = useState(false);
   const [chatStarted, setChatStarted] = useState(false);
   const [visitorToken, setVisitorToken] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -31,6 +34,24 @@ export default function ChatWidget() {
     setVisitorToken(chatService.getChatToken());
     setChatStarted(localStorage.getItem('commercial_chat_started') === 'true');
   }, []);
+
+  useEffect(() => {
+    if (pathname !== '/' || open || sessionStorage.getItem('commercial_chat_prompt_seen') === 'true') {
+      setShowPrompt(false);
+      return;
+    }
+
+    const showTimer = window.setTimeout(() => setShowPrompt(true), 1800);
+    const dismissTimer = window.setTimeout(() => {
+      setShowPrompt(false);
+      sessionStorage.setItem('commercial_chat_prompt_seen', 'true');
+    }, 10000);
+
+    return () => {
+      window.clearTimeout(showTimer);
+      window.clearTimeout(dismissTimer);
+    };
+  }, [pathname, open]);
 
   useEffect(() => {
     conversationInitialized.current = false;
@@ -174,11 +195,22 @@ export default function ChatWidget() {
           </form>
         </section>
       )}
+      {showPrompt && !open && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-1/2 right-16 w-max max-w-[calc(100vw-6rem)] translate-y-1/2 rounded-xl border border-primary/15 bg-white px-3 py-2 text-xs text-slate-900 shadow-lg"
+        >
+          <p className="font-semibold">Bạn cần hỏi gì à?</p>
+          <p className="mt-0.5 text-[11px] text-slate-500">Chat với tôi nhé!</p>
+        </div>
+      )}
       <button
         type="button"
         onClick={() => setOpen((value) => {
           const next = !value;
           if (next) {
+            setShowPrompt(false);
+            sessionStorage.setItem('commercial_chat_prompt_seen', 'true');
             setChatStarted(true);
             localStorage.setItem('commercial_chat_started', 'true');
             const adminMessages = messages.filter((message) => message.senderType === 'admin');
