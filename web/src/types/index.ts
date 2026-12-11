@@ -13,6 +13,7 @@ export interface Product {
   moq?: string;
   category?: string;
   quantityAvailable?: number;
+  timeAvailable: number;
 }
 
 export interface ProductCategory {

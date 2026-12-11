@@ -5,6 +5,7 @@
   "main": "dist/microservices/products-svc/src/main.js",
   "scripts": {
     "build": "nest build",
+    "migrate:time-available": "npm run build && node dist/microservices/products-svc/src/migration-add-time-available.js",
     "start": "nest start --entryFile microservices/products-svc/src/main",
     "start:dev": "nest start --watch --entryFile microservices/products-svc/src/main",
     "start:prod": "node dist/microservices/products-svc/src/main.js"

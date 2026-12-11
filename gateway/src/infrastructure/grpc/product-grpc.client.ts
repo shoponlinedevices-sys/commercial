@@ -33,6 +33,9 @@ export class ProductGrpcClient implements OnModuleInit {
       productData.quantityAvailable !== null && productData.quantityAvailable !== undefined
         ? Number(productData.quantityAvailable)
         : undefined,
+      productData.timeAvailable !== null && productData.timeAvailable !== undefined
+        ? Number(productData.timeAvailable)
+        : 0,
     );
   }
 
@@ -54,6 +57,7 @@ export class ProductGrpcClient implements OnModuleInit {
       sku: data.sku,
       unit: data.unit,
       moq: data.moq,
+      timeAvailable: data.timeAvailable,
       category: data.category === undefined ? undefined : String(data.category),
       createdBy: data.createdBy === undefined ? undefined : String(data.createdBy),
     };

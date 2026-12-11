@@ -1,4 +1,4 @@
-import { Body, Controller, Get, UseGuards, Param, Post, Query, Req } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, UseGuards, Param, Post, Query, Req } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { ProductService } from '../../application/product/product.service';
 import { JwtAuthGuard } from '../../domain/identity/jwt-auth.guard';
@@ -71,6 +71,12 @@ export class ProductController {
   create(@Body() body: Omit<Product, 'id'>, @Req() request: any) {
     if (!body.name?.trim() || Number(body.price) < 0) {
       throw new Error('Tên sản phẩm và giá hợp lệ là bắt buộc');
+    }
+    if (
+      body.timeAvailable !== undefined
+      && (!Number.isInteger(body.timeAvailable) || body.timeAvailable < 0)
+    ) {
+      throw new BadRequestException('Thời gian có hàng phải là số nguyên không âm');
     }
     return this.productService.create({ ...body, name: body.name.trim(), price: Number(body.price), createdBy: request.user?.username || request.user?.id || 'gateway' });
   }

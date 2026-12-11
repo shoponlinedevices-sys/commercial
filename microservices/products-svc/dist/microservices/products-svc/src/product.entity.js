@@ -55,6 +55,10 @@ __decorate([
     __metadata("design:type", String)
 ], ProductEntity.prototype, "moq", void 0);
 __decorate([
+    (0, typeorm_1.Column)({ type: 'int', unsigned: true, default: 0 }),
+    __metadata("design:type", Number)
+], ProductEntity.prototype, "timeAvailable", void 0);
+__decorate([
     (0, typeorm_1.Column)({ nullable: true }),
     __metadata("design:type", Number)
 ], ProductEntity.prototype, "categoryId", void 0);

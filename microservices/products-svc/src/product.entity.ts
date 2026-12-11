@@ -32,6 +32,9 @@ export class ProductEntity {
   @Column({ nullable: true })
   moq: string;
 
+  @Column({ type: 'int', unsigned: true, default: 0 })
+  timeAvailable: number;
+
   @Column({ nullable: true })
   categoryId: number;
 

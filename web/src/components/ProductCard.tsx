@@ -100,6 +100,9 @@ export default function ProductCard({
               {product.moq && `Số lượng đặt tối thiểu: ${product.moq}`}
             </p>
           )}
+          <p className={`mt-2 text-xs font-semibold ${product.timeAvailable === 0 ? 'text-green-600' : 'text-muted-foreground'}`}>
+            {product.timeAvailable === 0 ? 'Giao ngay' : `Giao trong ${product.timeAvailable} ngày`}
+          </p>
           {onAddToCart && (
             displayedCartQuantity > 0 ? (
               <div className={`${compact ? 'mt-2' : 'mt-3'} flex h-10 items-center justify-between rounded-lg border border-primary/20 bg-primary/5 px-1`}>

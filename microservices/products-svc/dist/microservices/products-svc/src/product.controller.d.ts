@@ -23,6 +23,7 @@ export declare class ProductController {
         unit?: string;
         moq?: string;
         category?: string;
+        timeAvailable?: number;
     }): Promise<{
         product: import("./product.entity").ProductEntity;
     }>;

@@ -25,29 +25,29 @@ let DatabaseProductRepository = class DatabaseProductRepository {
     async findAll() {
         const rows = await this.productRepo.find({ where: { status: 1 } });
         return rows.map(row => {
-            var _a, _b, _c, _d, _e, _f;
-            return new product_entity_2.Product(row.id, row.name, Number(row.price), (_a = row.description) !== null && _a !== void 0 ? _a : '', (_b = row.image) !== null && _b !== void 0 ? _b : '', row.oldPrice !== null && row.oldPrice !== undefined ? Number(row.oldPrice) : undefined, (_c = row.badge) !== null && _c !== void 0 ? _c : undefined, (_d = row.sku) !== null && _d !== void 0 ? _d : undefined, (_e = row.unit) !== null && _e !== void 0 ? _e : undefined, (_f = row.moq) !== null && _f !== void 0 ? _f : undefined);
+            var _a, _b, _c, _d, _e, _f, _g;
+            return new product_entity_2.Product(row.id, row.name, Number(row.price), (_a = row.description) !== null && _a !== void 0 ? _a : '', (_b = row.image) !== null && _b !== void 0 ? _b : '', row.oldPrice !== null && row.oldPrice !== undefined ? Number(row.oldPrice) : undefined, (_c = row.badge) !== null && _c !== void 0 ? _c : undefined, (_d = row.sku) !== null && _d !== void 0 ? _d : undefined, (_e = row.unit) !== null && _e !== void 0 ? _e : undefined, (_f = row.moq) !== null && _f !== void 0 ? _f : undefined, undefined, undefined, (_g = row.timeAvailable) !== null && _g !== void 0 ? _g : 0);
         });
     }
     async findOne(id) {
-        var _a, _b, _c, _d, _e, _f;
+        var _a, _b, _c, _d, _e, _f, _g;
         const row = await this.productRepo.findOne({ where: { id, status: 1 } });
         if (!row)
             return null;
-        return new product_entity_2.Product(row.id, row.name, Number(row.price), (_a = row.description) !== null && _a !== void 0 ? _a : '', (_b = row.image) !== null && _b !== void 0 ? _b : '', row.oldPrice !== null && row.oldPrice !== undefined ? Number(row.oldPrice) : undefined, (_c = row.badge) !== null && _c !== void 0 ? _c : undefined, (_d = row.sku) !== null && _d !== void 0 ? _d : undefined, (_e = row.unit) !== null && _e !== void 0 ? _e : undefined, (_f = row.moq) !== null && _f !== void 0 ? _f : undefined);
+        return new product_entity_2.Product(row.id, row.name, Number(row.price), (_a = row.description) !== null && _a !== void 0 ? _a : '', (_b = row.image) !== null && _b !== void 0 ? _b : '', row.oldPrice !== null && row.oldPrice !== undefined ? Number(row.oldPrice) : undefined, (_c = row.badge) !== null && _c !== void 0 ? _c : undefined, (_d = row.sku) !== null && _d !== void 0 ? _d : undefined, (_e = row.unit) !== null && _e !== void 0 ? _e : undefined, (_f = row.moq) !== null && _f !== void 0 ? _f : undefined, undefined, undefined, (_g = row.timeAvailable) !== null && _g !== void 0 ? _g : 0);
     }
     async findByCategory(categoryId) {
         const rows = await this.productRepo.find({ where: { category: categoryId, status: 1 } });
         return rows.map(row => {
-            var _a, _b, _c, _d, _e, _f;
-            return new product_entity_2.Product(row.id, row.name, Number(row.price), (_a = row.description) !== null && _a !== void 0 ? _a : '', (_b = row.image) !== null && _b !== void 0 ? _b : '', row.oldPrice !== null && row.oldPrice !== undefined ? Number(row.oldPrice) : undefined, (_c = row.badge) !== null && _c !== void 0 ? _c : undefined, (_d = row.sku) !== null && _d !== void 0 ? _d : undefined, (_e = row.unit) !== null && _e !== void 0 ? _e : undefined, (_f = row.moq) !== null && _f !== void 0 ? _f : undefined);
+            var _a, _b, _c, _d, _e, _f, _g;
+            return new product_entity_2.Product(row.id, row.name, Number(row.price), (_a = row.description) !== null && _a !== void 0 ? _a : '', (_b = row.image) !== null && _b !== void 0 ? _b : '', row.oldPrice !== null && row.oldPrice !== undefined ? Number(row.oldPrice) : undefined, (_c = row.badge) !== null && _c !== void 0 ? _c : undefined, (_d = row.sku) !== null && _d !== void 0 ? _d : undefined, (_e = row.unit) !== null && _e !== void 0 ? _e : undefined, (_f = row.moq) !== null && _f !== void 0 ? _f : undefined, undefined, undefined, (_g = row.timeAvailable) !== null && _g !== void 0 ? _g : 0);
         });
     }
     async groupedByCategory() {
         return [];
     }
     async create(data) {
-        var _a, _b, _c, _d, _e, _f;
+        var _a, _b, _c, _d, _e, _f, _g;
         const row = this.productRepo.create({
             name: data.name,
             price: data.price,
@@ -58,11 +58,12 @@ let DatabaseProductRepository = class DatabaseProductRepository {
             sku: data.sku,
             unit: data.unit,
             moq: data.moq,
+            timeAvailable: data.timeAvailable,
             category: data.category,
             status: 1,
         });
         const saved = await this.productRepo.save(row);
-        return new product_entity_2.Product(saved.id, saved.name, Number(saved.price), (_a = saved.description) !== null && _a !== void 0 ? _a : '', (_b = saved.image) !== null && _b !== void 0 ? _b : '', saved.oldPrice !== null && saved.oldPrice !== undefined ? Number(saved.oldPrice) : undefined, (_c = saved.badge) !== null && _c !== void 0 ? _c : undefined, (_d = saved.sku) !== null && _d !== void 0 ? _d : undefined, (_e = saved.unit) !== null && _e !== void 0 ? _e : undefined, (_f = saved.moq) !== null && _f !== void 0 ? _f : undefined, saved.category);
+        return new product_entity_2.Product(saved.id, saved.name, Number(saved.price), (_a = saved.description) !== null && _a !== void 0 ? _a : '', (_b = saved.image) !== null && _b !== void 0 ? _b : '', saved.oldPrice !== null && saved.oldPrice !== undefined ? Number(saved.oldPrice) : undefined, (_c = saved.badge) !== null && _c !== void 0 ? _c : undefined, (_d = saved.sku) !== null && _d !== void 0 ? _d : undefined, (_e = saved.unit) !== null && _e !== void 0 ? _e : undefined, (_f = saved.moq) !== null && _f !== void 0 ? _f : undefined, saved.category, undefined, (_g = saved.timeAvailable) !== null && _g !== void 0 ? _g : 0);
     }
 };
 exports.DatabaseProductRepository = DatabaseProductRepository;

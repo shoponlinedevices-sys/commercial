@@ -52,6 +52,10 @@ __decorate([
     __metadata("design:type", String)
 ], ProductEntity.prototype, "moq", void 0);
 __decorate([
+    (0, typeorm_1.Column)({ type: 'int', unsigned: true, default: 0 }),
+    __metadata("design:type", Number)
+], ProductEntity.prototype, "timeAvailable", void 0);
+__decorate([
     (0, typeorm_1.Column)({ type: 'text', nullable: true, name: 'image' }),
     __metadata("design:type", String)
 ], ProductEntity.prototype, "image", void 0);

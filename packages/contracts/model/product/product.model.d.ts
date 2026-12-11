@@ -9,6 +9,7 @@ export interface IProduct extends Id {
     sku?: string;
     unit?: string;
     moq?: string;
+    timeAvailable: number;
 }
 export interface IGetProductsRequest {
     category?: string;

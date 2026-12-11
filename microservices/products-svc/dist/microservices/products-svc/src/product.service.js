@@ -356,6 +356,10 @@ let ProductService = class ProductService {
         return { product };
     }
     async createProduct(input) {
+        if (input.timeAvailable !== undefined
+            && (!Number.isInteger(input.timeAvailable) || input.timeAvailable < 0)) {
+            throw new common_1.BadRequestException('Thời gian có hàng phải là số nguyên không âm');
+        }
         const product = this.productRepository.create({
             name: input.name,
             price: input.price,
@@ -366,6 +370,7 @@ let ProductService = class ProductService {
             sku: input.sku,
             unit: input.unit,
             moq: input.moq,
+            timeAvailable: input.timeAvailable ?? 0,
             categoryId: input.categoryId,
         });
         const savedProduct = await this.productRepository.save(product);

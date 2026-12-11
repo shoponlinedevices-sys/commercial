@@ -214,6 +214,12 @@ export default function ProductDetailPage() {
                   </div>
                 )}
 
+                <div>
+                  <span className={`text-sm font-semibold ${product.timeAvailable === 0 ? 'text-green-600' : 'text-muted-foreground'}`}>
+                    {product.timeAvailable === 0 ? 'Giao ngay' : `Giao trong ${product.timeAvailable} ngày`}
+                  </span>
+                </div>
+
                 <div className="flex items-center gap-3">
                   <span className="text-sm font-semibold">Số lượng</span>
                   <div className="inline-flex h-11 items-center rounded-xl border border-border bg-white">

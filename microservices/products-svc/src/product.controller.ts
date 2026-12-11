@@ -37,6 +37,7 @@ export class ProductController {
     unit?: string;
     moq?: string;
     category?: string;
+    timeAvailable?: number;
   }) {
     return this.productService.createProduct(body);
   }

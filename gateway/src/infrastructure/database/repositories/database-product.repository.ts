@@ -28,6 +28,9 @@ export class DatabaseProductRepository implements ProductRepository {
           row.sku ?? undefined,
           row.unit ?? undefined,
           row.moq ?? undefined,
+          undefined,
+          undefined,
+          row.timeAvailable ?? 0,
         ),
     );
   }
@@ -47,6 +50,9 @@ export class DatabaseProductRepository implements ProductRepository {
       row.sku ?? undefined,
       row.unit ?? undefined,
       row.moq ?? undefined,
+      undefined,
+      undefined,
+      row.timeAvailable ?? 0,
     );
   }
 
@@ -65,6 +71,9 @@ export class DatabaseProductRepository implements ProductRepository {
           row.sku ?? undefined,
           row.unit ?? undefined,
           row.moq ?? undefined,
+          undefined,
+          undefined,
+          row.timeAvailable ?? 0,
         ),
     );
   }
@@ -84,6 +93,7 @@ export class DatabaseProductRepository implements ProductRepository {
         sku: data.sku,
         unit: data.unit,
         moq: data.moq,
+        timeAvailable: data.timeAvailable,
         category: data.category,
         status: 1,
       });
@@ -100,6 +110,8 @@ export class DatabaseProductRepository implements ProductRepository {
         saved.unit ?? undefined,
         saved.moq ?? undefined,
         saved.category,
+        undefined,
+        saved.timeAvailable ?? 0,
       );
     }
 }

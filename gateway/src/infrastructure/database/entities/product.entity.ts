@@ -31,6 +31,9 @@ export class ProductEntity {
   @Column({ type: 'varchar', length: 50, nullable: true })
   moq?: string;
 
+  @Column({ type: 'int', unsigned: true, default: 0 })
+  timeAvailable?: number;
+
   @Column({ type: 'text', nullable: true, name: 'image' })
   image?: string;
 

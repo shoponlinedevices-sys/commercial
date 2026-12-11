@@ -124,6 +124,7 @@ export declare class ProductService {
         unit?: string;
         moq?: string;
         categoryId?: number;
+        timeAvailable?: number;
         createdBy?: string;
     }): Promise<{
         product: ProductEntity;

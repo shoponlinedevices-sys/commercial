@@ -11,6 +11,7 @@ export class Product {
     public readonly unit?: string,
     public readonly moq?: string,
     public readonly category?: number,
-    public readonly quantityAvailable?: number
+    public readonly quantityAvailable?: number,
+    public readonly timeAvailable = 0
   ) {}
 }

@@ -9,6 +9,7 @@ export declare class ProductEntity {
     sku: string;
     unit: string;
     moq: string;
+    timeAvailable: number;
     categoryId: number;
     status: number;
     isFeatured: boolean;

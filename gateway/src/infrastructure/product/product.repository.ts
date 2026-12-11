@@ -37,6 +37,9 @@ export class ProductsRepository implements ProductRepository {
       productData.quantityAvailable !== null && productData.quantityAvailable !== undefined
         ? Number(productData.quantityAvailable)
         : undefined,
+      productData.timeAvailable !== null && productData.timeAvailable !== undefined
+        ? Number(productData.timeAvailable)
+        : 0,
     );
   }
 

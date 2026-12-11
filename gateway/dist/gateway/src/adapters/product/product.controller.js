@@ -53,6 +53,10 @@ let ProductController = class ProductController {
         if (!((_a = body.name) === null || _a === void 0 ? void 0 : _a.trim()) || Number(body.price) < 0) {
             throw new Error('Tên sản phẩm và giá hợp lệ là bắt buộc');
         }
+        if (body.timeAvailable !== undefined
+            && (!Number.isInteger(body.timeAvailable) || body.timeAvailable < 0)) {
+            throw new common_1.BadRequestException('Thời gian có hàng phải là số nguyên không âm');
+        }
         return this.productService.create(Object.assign(Object.assign({}, body), { name: body.name.trim(), price: Number(body.price), createdBy: ((_b = request.user) === null || _b === void 0 ? void 0 : _b.username) || ((_c = request.user) === null || _c === void 0 ? void 0 : _c.id) || 'gateway' }));
     }
     findByCategory(categoryId) {

@@ -59,6 +59,7 @@ export declare class OriginProductService {
             sku: string;
             unit: string;
             moq: string;
+            timeAvailable: number;
             categoryId: number;
             status: number;
             isFeatured: boolean;

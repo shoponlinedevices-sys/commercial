@@ -229,6 +229,7 @@ message CreateProductRequest {
   string moq = 9;
   string category = 10;
   string createdBy = 11;
+  int32 timeAvailable = 12;
 }
 
 message CreateProductResponse {
@@ -247,6 +248,7 @@ message Product {
   string unit = 9;
   string moq = 10;
   int32 quantityAvailable = 11;
+  int32 timeAvailable = 12;
 }
 
 message ProductSaleStock {

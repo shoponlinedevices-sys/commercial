@@ -11,6 +11,7 @@ export interface IProduct extends Id {
     unit?: string;
     moq?: string;
     quantityAvailable?: number;
+    timeAvailable: number;
 }
 export interface IGetProductsRequest {
     category?: string;
@@ -39,6 +40,7 @@ export interface ICreateProductRequest {
     unit?: string;
     moq?: string;
     category?: string;
+    timeAvailable?: number;
     createdBy?: string;
 }
 export interface ICreateProductResponse {
