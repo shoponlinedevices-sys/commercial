@@ -1,6 +1,7 @@
 import { apiClient } from '../lib/api-client';
 import { GATEWAY_URL, PRODUCTS_BASE_URL } from '../lib/api-config';
 import { Product, ProductCategory, AdBanner } from '../types';
+import { getProductSlug } from '../lib/product-slug';
 
 export const productService = {
   async getProducts(category?: string): Promise<Product[]> {
@@ -34,6 +35,16 @@ export const productService = {
 
   async getProduct(id: number): Promise<Product> {
     return await apiClient.get<Product>(`/products/${id}`, PRODUCTS_BASE_URL);
+  },
+
+  async getProductBySlug(slug: string): Promise<Product> {
+    const products = await this.getProducts();
+    const product = products.find((item) => getProductSlug(item) === slug);
+    if (!product) {
+      throw new Error(`Product not found for slug: ${slug}`);
+    }
+
+    return product;
   },
 
   async getAds(): Promise<AdBanner[]> {

@@ -1,3 +1,6 @@
+import type { Product } from '@/types';
+import { getProductSlug } from './product-slug';
+
 const DEFAULT_AUTH_REDIRECT = '/products';
 
 export function getSafeAuthRedirect(path: string | null | undefined) {
@@ -15,8 +18,8 @@ export function getSafeAuthRedirect(path: string | null | undefined) {
   }
 }
 
-export function getCartLoginUrl(productId: number, quantity: number) {
-  if (!Number.isInteger(productId) || productId < 1 || !Number.isInteger(quantity) || quantity < 1) {
+export function getCartLoginUrl(product: Product, quantity: number) {
+  if (!Number.isInteger(product.id) || product.id < 1 || !Number.isInteger(quantity) || quantity < 1) {
     throw new Error('Cart login redirect requires a valid product and quantity');
   }
 
@@ -24,7 +27,7 @@ export function getCartLoginUrl(productId: number, quantity: number) {
     addToCart: '1',
     quantity: String(quantity),
   });
-  const redirect = `/products/${productId}?${returnQuery.toString()}`;
+  const redirect = `/products/${getProductSlug(product)}?${returnQuery.toString()}`;
   const loginQuery = new URLSearchParams({
     intent: 'cart',
     redirect,

@@ -1,31 +1,38 @@
 import type { Metadata } from 'next';
-import { PRODUCTS_BASE_URL } from '@/lib/api-config';
+import { GATEWAY_URL, PRODUCTS_BASE_URL } from '@/lib/api-config';
 import { getSiteUrl } from '@/lib/site-config';
 import type { Product } from '@/types';
+import { getProductSlug } from '@/lib/product-slug';
 
 type Props = {
-  params: { id: string };
+  params: { slug: string };
   children: React.ReactNode;
 };
 
-async function getProduct(id: string): Promise<Product | null> {
-  if (!/^\d+$/.test(id)) return null;
-
+async function getProduct(slug: string): Promise<Product | null> {
   try {
-    const baseUrl = PRODUCTS_BASE_URL.replace(/\/+$/, '');
-    const response = await fetch(`${baseUrl}/products/${encodeURIComponent(id)}`, {
+    const isLegacyId = /^\d+$/.test(slug);
+    const baseUrl = (isLegacyId ? PRODUCTS_BASE_URL : GATEWAY_URL).replace(/\/+$/, '');
+    const endpoint = isLegacyId
+      ? `/products/${encodeURIComponent(slug)}`
+      : '/products';
+    const response = await fetch(`${baseUrl}${endpoint}`, {
       next: { revalidate: 3600 },
       headers: { Accept: 'application/json' },
     });
     if (!response.ok) return null;
-    return (await response.json()) as Product;
+    const data = await response.json();
+    if (isLegacyId) return data as Product;
+
+    const products = (data as { products?: Product[] }).products;
+    return products?.find((product) => getProductSlug(product) === slug) ?? null;
   } catch {
     return null;
   }
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const product = await getProduct(params.id);
+  const product = await getProduct(params.slug);
   if (!product) {
     return {
       title: 'Không tìm thấy sản phẩm',
@@ -33,7 +40,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     };
   }
 
-  const canonical = `/products/${product.id}`;
+  const canonical = `/products/${getProductSlug(product)}`;
   const description = product.description?.trim()
     || `Mua ${product.name} tại Commercial.`;
 
@@ -53,12 +60,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function ProductLayout({ params, children }: Props) {
-  const product = await getProduct(params.id);
+  const product = await getProduct(params.slug);
   const siteUrl = getSiteUrl();
 
   if (!product) return children;
 
-  const productUrl = `${siteUrl}/products/${product.id}`;
+  const productUrl = `${siteUrl}/products/${getProductSlug(product)}`;
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Product',

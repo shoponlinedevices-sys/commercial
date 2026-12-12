@@ -113,7 +113,7 @@ export default function ProductsPage() {
 
   const addToCart = async (product: Product) => {
     if (!isAuthenticated) {
-      router.push(getCartLoginUrl(product.id, 1));
+      router.push(getCartLoginUrl(product, 1));
       return false;
     }
     try {

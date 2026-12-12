@@ -1,12 +1,15 @@
 import type { MetadataRoute } from 'next';
 import { GATEWAY_URL } from '@/lib/api-config';
 import { getSiteUrl } from '@/lib/site-config';
+import { getProductSlug } from '@/lib/product-slug';
 
 export const revalidate = 3600;
 
 type ProductListResponse = {
   products?: Array<{
     id: number;
+    name: string;
+    sku?: string;
   }>;
 };
 
@@ -43,7 +46,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     for (const product of data.products || []) {
       if (!Number.isInteger(product.id) || product.id <= 0) continue;
       entries.push({
-        url: `${siteUrl}/products/${product.id}`,
+        url: `${siteUrl}/products/${getProductSlug(product)}`,
         changeFrequency: 'weekly',
         priority: 0.8,
       });

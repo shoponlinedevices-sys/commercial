@@ -15,9 +15,11 @@ import { formatVnd } from '@/lib/formatters';
 import Image from 'next/image';
 import { recordViewEvent } from '@/lib/view-tracking';
 import { getCartLoginUrl } from '@/lib/auth-redirect';
+import { getProductSlug } from '@/lib/product-slug';
 
 export default function ProductDetailPage() {
-  const params = useParams();
+  const params = useParams<{ slug: string }>();
+  const slug = params.slug;
   const router = useRouter();
   const searchParams = useSearchParams();
   const { isAuthenticated, loading: authLoading } = useAuth();
@@ -35,8 +37,14 @@ export default function ProductDetailPage() {
       setLoading(true);
       setLoadError(false);
       setProduct(null);
-      const data = await productService.getProduct(Number(params.id));
+      const data = /^\d+$/.test(slug)
+        ? await productService.getProduct(Number(slug))
+        : await productService.getProductBySlug(slug);
       setProduct(data);
+      if (slug !== getProductSlug(data)) {
+        const query = searchParams.toString();
+        router.replace(`/products/${getProductSlug(data)}${query ? `?${query}` : ''}`);
+      }
       if (trackedProductId.current !== data.id) {
         trackedProductId.current = data.id;
         recordViewEvent('product', data.id);
@@ -47,7 +55,7 @@ export default function ProductDetailPage() {
     } finally {
       setLoading(false);
     }
-  }, [params.id]);
+  }, [router, searchParams, slug]);
 
   useEffect(() => {
     void loadProduct();
@@ -67,7 +75,7 @@ export default function ProductDetailPage() {
 
     pendingCartActionHandled.current = true;
     const validQuantity = Number.isInteger(quantity) && quantity > 0 ? quantity : 1;
-    router.replace(`/products/${product.id}`);
+    router.replace(`/products/${getProductSlug(product)}`);
     setIsAddingToCart(true);
 
     void addProductToCart(product.id, validQuantity, product.image)
@@ -82,7 +90,7 @@ export default function ProductDetailPage() {
   const addToCart = async () => {
     if (!product || isAddingToCart) return;
     if (!isAuthenticated) {
-      router.push(getCartLoginUrl(product.id, purchaseQuantity));
+      router.push(getCartLoginUrl(product, purchaseQuantity));
       return;
     }
     setIsAddingToCart(true);
