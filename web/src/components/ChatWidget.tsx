@@ -41,15 +41,18 @@ export default function ChatWidget() {
       return;
     }
 
-    const showTimer = window.setTimeout(() => setShowPrompt(true), 1800);
-    const dismissTimer = window.setTimeout(() => {
-      setShowPrompt(false);
-      sessionStorage.setItem('commercial_chat_prompt_seen', 'true');
-    }, 10000);
+    let dismissTimer: number | undefined;
+    const showTimer = window.setTimeout(() => {
+      setShowPrompt(true);
+      dismissTimer = window.setTimeout(() => {
+        setShowPrompt(false);
+        sessionStorage.setItem('commercial_chat_prompt_seen', 'true');
+      }, 15000);
+    }, 1800);
 
     return () => {
       window.clearTimeout(showTimer);
-      window.clearTimeout(dismissTimer);
+      if (dismissTimer !== undefined) window.clearTimeout(dismissTimer);
     };
   }, [pathname, open]);
 
@@ -197,11 +200,15 @@ export default function ChatWidget() {
       )}
       {showPrompt && !open && (
         <div
-          aria-hidden="true"
-          className="pointer-events-none absolute bottom-1/2 right-16 w-max max-w-[calc(100vw-6rem)] translate-y-1/2 rounded-xl border border-primary/15 bg-white px-3 py-2 text-xs text-slate-900 shadow-lg"
+          role="status"
+          aria-live="polite"
+          className="pointer-events-none absolute bottom-1/2 right-16 w-max max-w-[calc(100vw-6rem)] translate-y-1/2 rounded-xl border border-primary/30 bg-gradient-to-br from-white to-violet-50 px-3 py-2.5 text-xs text-slate-900 shadow-xl shadow-primary/20 ring-1 ring-primary/10"
         >
-          <p className="font-semibold">Bạn cần hỏi gì à?</p>
-          <p className="mt-0.5 text-[11px] text-slate-500">Chat với tôi nhé!</p>
+          <div className="flex items-center gap-1.5">
+            <MessageCircle size={14} className="text-primary" />
+            <p className="font-bold text-primary">Bạn cần hỏi gì à?</p>
+          </div>
+          <p className="mt-1 text-[11px] font-medium text-slate-600">Chat với tôi nhé!</p>
         </div>
       )}
       <button
@@ -225,7 +232,10 @@ export default function ChatWidget() {
         aria-label={open ? 'Đóng chat' : 'Mở chat hỗ trợ'}
         className="relative ml-auto flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform hover:scale-105"
       >
-        {open ? <X size={23} /> : <MessageCircle size={24} />}
+        {showPrompt && !open && <span className="absolute inset-0 animate-ping rounded-full bg-primary/30" aria-hidden="true" />}
+        <span className="relative">
+          {open ? <X size={23} /> : <MessageCircle size={24} />}
+        </span>
         {!open && unreadCount > 0 && (
           <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white" aria-label={`${unreadCount} tin nhắn chưa đọc`}>
             {unreadCount > 99 ? '99+' : unreadCount}
