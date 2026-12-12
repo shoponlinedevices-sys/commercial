@@ -17,9 +17,10 @@ import { getCartLoginUrl } from '@/lib/auth-redirect';
 const PRODUCTS_PER_PAGE = 12;
 
 function filterSellableProducts(products: Product[]) {
-  return products.filter((product) =>
-    typeof product.quantityAvailable !== 'number' || product.quantityAvailable > 0,
-  );
+  return products.filter((product) => {
+    if (product.timeAvailable > 0) return true;
+    return typeof product.quantityAvailable !== 'number' || product.quantityAvailable > 0;
+  });
 }
 
 export default function ProductsPage() {
