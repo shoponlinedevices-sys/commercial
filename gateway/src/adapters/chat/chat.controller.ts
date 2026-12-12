@@ -90,8 +90,8 @@ export class ChatController {
   @Get('conversations')
   @UseGuards(JwtAuthGuard, ChatAdminGuard)
   @ApiBearerAuth()
-  listConversations() {
-    return this.chatService.listConversations();
+  listConversations(@Req() request: ChatRequest) {
+    return this.chatService.listConversations(request.user);
   }
 
   @Get('conversations/:id/messages')
@@ -99,6 +99,20 @@ export class ChatController {
   @ApiBearerAuth()
   listAdminMessages(@Param('id') id: string, @Req() request: ChatRequest) {
     return this.chatService.listMessages(id, request.user);
+  }
+
+  @Post('conversations/:id/read')
+  @UseGuards(JwtAuthGuard, ChatAdminGuard)
+  @ApiBearerAuth()
+  markAdminConversationRead(
+    @Param('id') id: string,
+    @Body() body: { lastReadMessageId?: unknown },
+    @Req() request: ChatRequest,
+  ) {
+    if (typeof body?.lastReadMessageId !== 'string') {
+      throw new BadRequestException('lastReadMessageId phải là chuỗi ký tự');
+    }
+    return this.chatService.markConversationRead(id, request.user, body.lastReadMessageId);
   }
 
   @Post('conversations/:id/messages')

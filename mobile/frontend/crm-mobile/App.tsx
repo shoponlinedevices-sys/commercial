@@ -81,7 +81,7 @@ function CrmApp() {
   const [devicePushToken, setDevicePushToken] = useState<string | null>(null);
   const [chatNotification, setChatNotification] = useState<ChatNotification | null>(null);
   const [targetConversationId, setTargetConversationId] = useState<string | null>(null);
-  const [unansweredChatCount, setUnansweredChatCount] = useState(0);
+  const [unreadMessageCount, setUnreadMessageCount] = useState(0);
   const [screen, setScreen] = useState<Screen>('Tổng quan');
   const [booting, setBooting] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -146,7 +146,7 @@ function CrmApp() {
 
   useEffect(() => {
     if (!token || !isAdmin) {
-      setUnansweredChatCount(0);
+      setUnreadMessageCount(0);
       return;
     }
     let active = true;
@@ -154,9 +154,8 @@ function CrmApp() {
       try {
         const conversations = await crmApi.getChatConversations(token);
         if (active) {
-          setUnansweredChatCount(conversations.filter((conversation) =>
-            conversation.lastMessageSenderType === 'customer',
-          ).length);
+          setUnreadMessageCount(conversations.reduce((total, conversation) =>
+            total + conversation.unreadCount, 0));
         }
       } catch (requestError) {
         if (active) setError(asError(requestError));
@@ -284,9 +283,9 @@ function CrmApp() {
     const pendingOrderCount = orders.filter((order) =>
       ['pending', 'new'].includes(order.status.toLowerCase()),
     ).length;
-    void Notifications.setBadgeCountAsync(pendingOrderCount + unansweredChatCount)
+    void Notifications.setBadgeCountAsync(pendingOrderCount + unreadMessageCount)
       .catch((notificationError) => setError(asError(notificationError)));
-  }, [isAdmin, orders, unansweredChatCount]);
+  }, [isAdmin, orders, unreadMessageCount]);
 
   useEffect(() => {
     if (!token || screen !== 'Tổng quan') return;
@@ -860,7 +859,7 @@ function CrmApp() {
         <Pressable onPress={() => void onRefresh()} style={styles.iconButton}><Ionicons name="refresh-outline" size={21} color="#167a62" /></Pressable>
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabBar} contentContainerStyle={styles.tabs}>
-        {visibleScreens.map((item) => <Pressable key={item.name} hitSlop={{ top: 5, bottom: 5 }} accessibilityLabel={`${item.name}${item.name === 'Tin nhắn' && unansweredChatCount > 0 ? `, ${unansweredChatCount} cuộc trò chuyện cần phản hồi` : ''}`} onPress={() => { setScreen(item.name); setQuery(''); if (item.name === 'Lượt xem') void loadViews(1, appliedViewFilters); }} style={[styles.tab, screen === item.name && styles.tabActive]}><Ionicons name={item.icon} size={12} color={screen === item.name ? '#fff' : '#56716a'} /><Text style={[styles.tabText, screen === item.name && styles.tabTextActive]}>{item.name}</Text>{item.name === 'Tin nhắn' && unansweredChatCount > 0 ? <View style={styles.tabBadge}><Text style={styles.tabBadgeText}>{unansweredChatCount > 99 ? '99+' : unansweredChatCount}</Text></View> : null}</Pressable>)}
+        {visibleScreens.map((item) => <Pressable key={item.name} hitSlop={{ top: 5, bottom: 5 }} accessibilityLabel={`${item.name}${item.name === 'Tin nhắn' && unreadMessageCount > 0 ? `, ${unreadMessageCount} tin nhắn chưa đọc` : ''}`} onPress={() => { setScreen(item.name); setQuery(''); if (item.name === 'Lượt xem') void loadViews(1, appliedViewFilters); }} style={[styles.tab, screen === item.name && styles.tabActive]}><Ionicons name={item.icon} size={12} color={screen === item.name ? '#fff' : '#56716a'} /><Text style={[styles.tabText, screen === item.name && styles.tabTextActive]}>{item.name}</Text>{item.name === 'Tin nhắn' && unreadMessageCount > 0 ? <View style={styles.tabBadge}><Text style={styles.tabBadgeText}>{unreadMessageCount > 99 ? '99+' : unreadMessageCount}</Text></View> : null}</Pressable>)}
       </ScrollView>
       <ScrollView
         style={styles.body}

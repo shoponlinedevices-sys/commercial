@@ -22,6 +22,7 @@ interface ConversationRow {
   customerName: string | null;
   lastMessage: string | null;
   lastMessageSenderType?: 'customer' | 'admin' | null;
+  unreadCount?: number | string | null;
   lastMessageAt: Date | string | null;
   createdAt: Date | string;
   updatedAt: Date | string;
@@ -87,6 +88,19 @@ export class ChatService implements OnModuleInit {
           ON DELETE CASCADE
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     `);
+    await this.dataSource.query(`
+      CREATE TABLE IF NOT EXISTS tbl_chat_reads (
+        conversation_id BIGINT UNSIGNED NOT NULL,
+        admin_user_id BIGINT UNSIGNED NOT NULL,
+        last_read_message_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
+        updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (conversation_id, admin_user_id),
+        KEY idx_chat_reads_admin (admin_user_id, conversation_id),
+        CONSTRAINT fk_chat_read_conversation
+          FOREIGN KEY (conversation_id) REFERENCES tbl_chat_conversations(id)
+          ON DELETE CASCADE
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
   }
 
   async getOrCreateConversation(visitorToken: string, user?: ChatUser) {
@@ -109,7 +123,11 @@ export class ChatService implements OnModuleInit {
     return this.toConversation(conversation);
   }
 
-  async listConversations() {
+  async listConversations(user?: ChatUser) {
+    const adminId = this.userId(user);
+    if (user?.role !== 'admin' || adminId === null) {
+      throw new ForbiddenException('Administrator access is required');
+    }
     const rows = await this.dataSource.query(
       `SELECT
          c.id,
@@ -121,11 +139,23 @@ export class ChatService implements OnModuleInit {
           WHERE m.conversation_id = c.id ORDER BY m.id DESC LIMIT 1) AS lastMessageAt,
          (SELECT m.sender_type FROM tbl_chat_messages m
           WHERE m.conversation_id = c.id ORDER BY m.id DESC LIMIT 1) AS lastMessageSenderType,
+         (SELECT COUNT(*) FROM tbl_chat_messages m
+          LEFT JOIN tbl_chat_reads r
+            ON r.conversation_id = c.id AND r.admin_user_id = ?
+          WHERE m.conversation_id = c.id
+            AND m.sender_type = 'customer'
+            AND m.id > COALESCE(
+              r.last_read_message_id,
+              (SELECT MAX(a.id) FROM tbl_chat_messages a
+               WHERE a.conversation_id = c.id AND a.sender_type = 'admin'),
+              0
+            )) AS unreadCount,
          c.created_at AS createdAt,
          c.updated_at AS updatedAt
        FROM tbl_chat_conversations c
        ORDER BY c.updated_at DESC, c.id DESC
        LIMIT 200`,
+      [adminId],
     ) as ConversationRow[];
     return rows.map((row) => this.toConversation(row));
   }
@@ -181,6 +211,33 @@ export class ChatService implements OnModuleInit {
       this.customerName(user),
       content,
     );
+  }
+
+  async markConversationRead(conversationId: string, user: ChatUser | undefined, lastReadMessageId: string) {
+    const adminId = this.userId(user);
+    if (user?.role !== 'admin' || adminId === null) {
+      throw new ForbiddenException('Administrator access is required');
+    }
+    const id = this.validateConversationId(conversationId);
+    const messageId = this.validateMessageId(lastReadMessageId);
+    const [message] = await this.dataSource.query(
+      `SELECT id FROM tbl_chat_messages
+       WHERE id = ? AND conversation_id = ? AND sender_type = 'customer'
+       LIMIT 1`,
+      [messageId, id],
+    );
+    if (!message) {
+      throw new NotFoundException('Không tìm thấy tin nhắn khách hàng');
+    }
+    await this.dataSource.query(
+      `INSERT INTO tbl_chat_reads (conversation_id, admin_user_id, last_read_message_id)
+       VALUES (?, ?, ?)
+       ON DUPLICATE KEY UPDATE
+         updated_at = IF(last_read_message_id < VALUES(last_read_message_id), CURRENT_TIMESTAMP, updated_at),
+         last_read_message_id = GREATEST(last_read_message_id, VALUES(last_read_message_id))`,
+      [id, adminId, messageId],
+    );
+    return { success: true };
   }
 
   async setTypingStatus(
@@ -341,6 +398,7 @@ export class ChatService implements OnModuleInit {
       customerName: row.customerName || 'Khách vãng lai',
       lastMessage: row.lastMessage,
       lastMessageSenderType: row.lastMessageSenderType || null,
+      unreadCount: Number(row.unreadCount || 0),
       lastMessageAt: row.lastMessageAt ? this.toIsoDate(row.lastMessageAt) : null,
       createdAt: this.toIsoDate(row.createdAt),
       updatedAt: this.toIsoDate(row.updatedAt),
@@ -396,6 +454,17 @@ export class ChatService implements OnModuleInit {
     const id = Number(value);
     if (!Number.isSafeInteger(id)) {
       throw new BadRequestException('Mã cuộc trò chuyện không hợp lệ');
+    }
+    return id;
+  }
+
+  private validateMessageId(value: string): number {
+    if (!/^[1-9]\d{0,19}$/.test(value)) {
+      throw new BadRequestException('Mã tin nhắn không hợp lệ');
+    }
+    const id = Number(value);
+    if (!Number.isSafeInteger(id)) {
+      throw new BadRequestException('Mã tin nhắn không hợp lệ');
     }
     return id;
   }

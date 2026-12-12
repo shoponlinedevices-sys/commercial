@@ -27,11 +27,11 @@ The app registers an Expo push token after CRM login. `eas init` stores this app
 .\android\gradlew.bat -p .\android app:assembleRelease
 ```
 
-Push tokens are registered against the authenticated CRM user; the Gateway sends the current count of `pending` and `new` orders after order creation or status updates.
+Push tokens are registered against the authenticated CRM user; the Gateway sends the current count of `pending` and `new` orders after order creation or status updates. The app also shows unread customer chat messages in the Tin nhắn tab and includes them in its app-icon badge while the CRM is open.
 
 Ensure the `notification_devices` table exists in the notification service database. Rebuild and reinstall the native app after adding the `expo-notifications` config plugin. Push notifications require a physical device; they are not available in the iOS or Android simulators.
 
-iOS supports the exact count sent in the push payload. Android app-icon badges are controlled by the device launcher and may appear as a dot or as a notification count; Android does not guarantee display of the exact pending-order count.
+iOS supports the exact count sent in the push payload. Android app-icon badges are controlled by the device launcher and may appear as a dot or as a notification count; Android does not guarantee display of the exact pending-order and unread-message count.
 
 CRM access and refresh tokens are stored with AsyncStorage. The app uses the same `/auth`, `/orders`, `/products`, `/inventory`, `/suppliers`, `/product-costs`, `/view-events`, `/history-logs`, `/user-profile`, and `/feature-settings` APIs as the web CRM. Supplier and purchase-cost sections remain restricted to users whose API profile role is `admin`.
 

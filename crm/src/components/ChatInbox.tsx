@@ -49,12 +49,17 @@ export default function ChatInbox({ token }: Props) {
     let active = true;
     const refresh = async () => {
       try {
-        const items = await crmApi.getChatMessages(latestToken(), selectedId);
+        const currentToken = latestToken();
+        const items = await crmApi.getChatMessages(currentToken, selectedId);
         if (active) {
           setMessages(items);
           setError('');
+          const lastCustomerMessage = [...items].reverse().find((message) => message.senderType === 'customer');
+          if (lastCustomerMessage) {
+            await crmApi.markChatConversationRead(currentToken, selectedId, lastCustomerMessage.id);
+          }
         }
-        const typing = await crmApi.getCustomerTyping(latestToken(), selectedId);
+        const typing = await crmApi.getCustomerTyping(currentToken, selectedId);
         if (active) setCustomerTyping(typing.isTyping);
       } catch (requestError) {
         if (active) setError(requestError instanceof Error ? requestError.message : 'Không thể tải tin nhắn');

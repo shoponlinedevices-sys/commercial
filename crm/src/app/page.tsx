@@ -70,7 +70,7 @@ export default function Dashboard() {
   const [profileMessage, setProfileMessage] = useState('');
   const [customerProfiles, setCustomerProfiles] = useState<Record<string, UserProfile>>({});
   const [customerFocusUserId, setCustomerFocusUserId] = useState<string | null>(null);
-  const [unansweredChatCount, setUnansweredChatCount] = useState(0);
+  const [unreadMessageCount, setUnreadMessageCount] = useState(0);
   const [orderPage, setOrderPage] = useState(1);
   const ordersPerPage = 10;
 
@@ -210,7 +210,7 @@ export default function Dashboard() {
   const canManageProductCosts = user?.role === 'admin';
   useEffect(() => {
     if (!token || !canManageProductCosts) {
-      setUnansweredChatCount(0);
+      setUnreadMessageCount(0);
       return;
     }
     let active = true;
@@ -218,9 +218,8 @@ export default function Dashboard() {
       try {
         const conversations = await crmApi.getChatConversations(token);
         if (active) {
-          setUnansweredChatCount(conversations.filter((conversation) =>
-            conversation.lastMessageSenderType === 'customer',
-          ).length);
+          setUnreadMessageCount(conversations.reduce((total, conversation) =>
+            total + conversation.unreadCount, 0));
         }
       } catch (requestError) {
         if (active) setNotice(`Không thể cập nhật số tin nhắn mới: ${requestError instanceof Error ? requestError.message : 'Lỗi không xác định'}`);
@@ -465,7 +464,7 @@ export default function Dashboard() {
           <button onClick={() => navigate('products')} className={`nav-item ${currentPage === 'products' ? 'active' : ''}`} style={{ border: 'none', background: 'none', cursor: 'pointer', width: '100%', textAlign: 'left' }}><PackageCheck size={18} /> Sản phẩm</button>
           {canManageProductCosts && <button onClick={() => navigate('suppliers')} className={`nav-item ${currentPage === 'suppliers' ? 'active' : ''}`} style={{ border: 'none', background: 'none', cursor: 'pointer', width: '100%', textAlign: 'left' }}><Building2 size={18} /> Nhà cung cấp</button>}
           {canManageProductCosts && <button onClick={() => openProductCostHistory()} className={`nav-item ${currentPage === 'product-costs' ? 'active' : ''}`} style={{ border: 'none', background: 'none', cursor: 'pointer', width: '100%', textAlign: 'left' }}><CircleDollarSign size={18} /> Giá nhập</button>}
-          {canManageProductCosts && <button onClick={() => navigate('chat')} className={`nav-item ${currentPage === 'chat' ? 'active' : ''}`} style={{ border: 'none', background: 'none', cursor: 'pointer', width: '100%', textAlign: 'left' }}><MessageSquare size={18} /> Tin nhắn {unansweredChatCount > 0 && <span className="nav-count">{unansweredChatCount}</span>}</button>}
+          {canManageProductCosts && <button onClick={() => navigate('chat')} className={`nav-item ${currentPage === 'chat' ? 'active' : ''}`} style={{ border: 'none', background: 'none', cursor: 'pointer', width: '100%', textAlign: 'left' }}><MessageSquare size={18} /> Tin nhắn {unreadMessageCount > 0 && <span className="nav-count">{unreadMessageCount}</span>}</button>}
           <button onClick={() => navigate('inventory')} className={`nav-item ${currentPage === 'inventory' ? 'active' : ''}`} style={{ border: 'none', background: 'none', cursor: 'pointer', width: '100%', textAlign: 'left' }}><ClipboardList size={18} /> Tồn kho</button>
           <button onClick={() => navigate('view-events')} className={`nav-item ${currentPage === 'view-events' ? 'active' : ''}`} style={{ border: 'none', background: 'none', cursor: 'pointer', width: '100%', textAlign: 'left' }}><Eye size={18} /> Lượt xem</button>
           <button onClick={() => navigate('logs')} className={`nav-item ${currentPage === 'logs' ? 'active' : ''}`} style={{ border: 'none', background: 'none', cursor: 'pointer', width: '100%', textAlign: 'left' }}><History size={18} /> Nhật ký <span className="nav-count">{historyLogs.length}</span></button>
@@ -475,7 +474,7 @@ export default function Dashboard() {
       </aside>
 
       <section className="content">
-        <header className="topbar"><button className="mobile-menu" aria-label="Mở menu" onClick={() => setMobileMenuOpen((open) => !open)}><Menu size={20} /></button><div className="breadcrumbs"><span>Tổng quan</span><b>/</b><strong>{currentPage === 'dashboard' && 'Đơn hàng'}{currentPage === 'orders' && 'Đơn hàng'}{currentPage === 'customers' && 'Khách hàng'}{currentPage === 'products' && 'Sản phẩm'}{currentPage === 'inventory' && 'Tồn kho'}{currentPage === 'suppliers' && 'Nhà cung cấp'}{currentPage === 'product-costs' && 'Quản lý giá nhập'}{currentPage === 'view-events' && 'Lượt xem'}{currentPage === 'chat' && 'Tin nhắn hỗ trợ'}{currentPage === 'logs' && 'Nhật ký hoạt động'}{currentPage === 'settings' && 'Cài đặt'}{currentPage === 'help' && 'Trợ giúp'}</strong></div><div className="topbar-actions">{canManageProductCosts && <button type="button" className="topbar-chat-button" aria-label={`Mở hộp thư hỗ trợ${unansweredChatCount > 0 ? `, ${unansweredChatCount} cuộc trò chuyện cần phản hồi` : ''}`} title="Mở hộp thư hỗ trợ" onClick={() => navigate('chat')}><MessageSquare size={17} /><span>Tin nhắn hỗ trợ</span>{unansweredChatCount > 0 && <b className="chat-unread-count">{unansweredChatCount}</b>}</button>}<button className="icon-button" aria-label="Thông báo" onClick={() => setNotice('Bạn không có thông báo mới')}><Bell size={19} /><i /></button><div className="avatar avatar-dark top-avatar">{user?.username?.slice(0, 2).toUpperCase() || 'TH'}</div></div></header>
+        <header className="topbar"><button className="mobile-menu" aria-label="Mở menu" onClick={() => setMobileMenuOpen((open) => !open)}><Menu size={20} /></button><div className="breadcrumbs"><span>Tổng quan</span><b>/</b><strong>{currentPage === 'dashboard' && 'Đơn hàng'}{currentPage === 'orders' && 'Đơn hàng'}{currentPage === 'customers' && 'Khách hàng'}{currentPage === 'products' && 'Sản phẩm'}{currentPage === 'inventory' && 'Tồn kho'}{currentPage === 'suppliers' && 'Nhà cung cấp'}{currentPage === 'product-costs' && 'Quản lý giá nhập'}{currentPage === 'view-events' && 'Lượt xem'}{currentPage === 'chat' && 'Tin nhắn hỗ trợ'}{currentPage === 'logs' && 'Nhật ký hoạt động'}{currentPage === 'settings' && 'Cài đặt'}{currentPage === 'help' && 'Trợ giúp'}</strong></div><div className="topbar-actions">{canManageProductCosts && <button type="button" className="topbar-chat-button" aria-label={`Mở hộp thư hỗ trợ${unreadMessageCount > 0 ? `, ${unreadMessageCount} tin nhắn chưa đọc` : ''}`} title="Mở hộp thư hỗ trợ" onClick={() => navigate('chat')}><MessageSquare size={17} /><span>Tin nhắn hỗ trợ</span>{unreadMessageCount > 0 && <b className="chat-unread-count">{unreadMessageCount}</b>}</button>}<button className="icon-button" aria-label="Thông báo" onClick={() => setNotice('Bạn không có thông báo mới')}><Bell size={19} /><i /></button><div className="avatar avatar-dark top-avatar">{user?.username?.slice(0, 2).toUpperCase() || 'TH'}</div></div></header>
         <div className="main-content">
           {currentPage === 'chat' && canManageProductCosts && token && <ChatInbox token={token} />}
 

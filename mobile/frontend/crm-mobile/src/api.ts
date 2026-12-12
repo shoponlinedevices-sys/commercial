@@ -54,6 +54,7 @@ export type ViewStats = {
 export type ChatConversation = {
   id: string; userId: string | null; customerName: string; lastMessage: string | null;
   lastMessageSenderType?: 'customer' | 'admin' | null;
+  unreadCount: number;
   lastMessageAt: string | null; createdAt: string; updatedAt: string;
 };
 export type ChatMessage = {
@@ -131,6 +132,7 @@ export const crmApi = {
   login: (username: string, password: string) => request<{ access_token: string; refresh_token: string; user: User }>('/auth/login', undefined, { method: 'POST', body: JSON.stringify({ username, password }) }),
   getChatConversations: (token: string) => request<ChatConversation[]>('/chat/conversations', token),
   getChatMessages: (token: string, conversationId: string) => request<ChatMessage[]>(`/chat/conversations/${encodeURIComponent(conversationId)}/messages`, token),
+  markChatConversationRead: (token: string, conversationId: string, lastReadMessageId: string) => request<{ success: boolean }>(`/chat/conversations/${encodeURIComponent(conversationId)}/read`, token, { method: 'POST', body: JSON.stringify({ lastReadMessageId }) }),
   sendChatMessage: (token: string, conversationId: string, content: string) => request<ChatMessage>(`/chat/conversations/${encodeURIComponent(conversationId)}/messages`, token, { method: 'POST', body: JSON.stringify({ content }) }),
   getCustomerTyping: (token: string, conversationId: string) => request<{ isTyping: boolean }>(`/chat/conversations/${encodeURIComponent(conversationId)}/typing`, token),
   setAdminTyping: (token: string, conversationId: string, isTyping: boolean) => request<{ success: boolean }>(`/chat/conversations/${encodeURIComponent(conversationId)}/typing`, token, { method: 'POST', body: JSON.stringify({ isTyping }) }),

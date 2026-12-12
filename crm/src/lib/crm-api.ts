@@ -16,6 +16,7 @@ export type ChatConversation = {
   customerName: string;
   lastMessage: string | null;
   lastMessageSenderType?: 'customer' | 'admin' | null;
+  unreadCount: number;
   lastMessageAt: string | null;
   createdAt: string;
   updatedAt: string;
@@ -226,6 +227,11 @@ export const crmApi = {
   },
   getChatMessages(token: string, conversationId: string) {
     return request<ChatMessage[]>(`/chat/conversations/${encodeURIComponent(conversationId)}/messages`, {}, token);
+  },
+  markChatConversationRead(token: string, conversationId: string, lastReadMessageId: string) {
+    return request<{ success: boolean }>(`/chat/conversations/${encodeURIComponent(conversationId)}/read`, {
+      method: 'POST', body: JSON.stringify({ lastReadMessageId }),
+    }, token);
   },
   sendChatMessage(token: string, conversationId: string, content: string) {
     return request<ChatMessage>(`/chat/conversations/${encodeURIComponent(conversationId)}/messages`, {

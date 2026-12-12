@@ -17,7 +17,7 @@ test('optional JWT guard allows website chat requests without an Authorization h
 });
 
 test('administrator inbox endpoints require a JWT and an administrator role', () => {
-  for (const method of ['listConversations', 'listAdminMessages', 'sendAdminMessage', 'getAdminTyping', 'setAdminTyping']) {
+  for (const method of ['listConversations', 'listAdminMessages', 'markAdminConversationRead', 'sendAdminMessage', 'getAdminTyping', 'setAdminTyping']) {
     const guards = Reflect.getMetadata(
       GUARDS_METADATA,
       ChatController.prototype[method as keyof ChatController],
