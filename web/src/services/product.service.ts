@@ -4,8 +4,12 @@ import { Product, ProductCategory, AdBanner } from '../types';
 import { getProductSlug } from '../lib/product-slug';
 
 export const productService = {
-  async getProducts(category?: string): Promise<Product[]> {
-    const endpoint = category ? `/products?category=${encodeURIComponent(category)}` : '/products';
+  async getProducts(category?: string, limit?: number): Promise<Product[]> {
+    const params = new URLSearchParams();
+    if (category) params.set('category', category);
+    if (limit !== undefined) params.set('limit', String(limit));
+    const query = params.toString();
+    const endpoint = query ? `/products?${query}` : '/products';
     const response = await apiClient.get<{ products: Product[]; total: number }>(endpoint, GATEWAY_URL);
     return response.products || [];
   },

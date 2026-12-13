@@ -11,6 +11,8 @@ if (process.env.NODE_ENV === 'production' && isLocalGateway) {
 
 const nextConfig = {
   images: {
+    formats: ['image/avif', 'image/webp'],
+    minimumCacheTTL: 60 * 60 * 24,
     remotePatterns: [
       {
         protocol: "https",

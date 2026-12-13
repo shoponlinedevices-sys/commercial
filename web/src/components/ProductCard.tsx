@@ -73,7 +73,9 @@ export default function ProductCard({
             src={product.image}
             alt={product.name}
             fill
-            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
+            quality={75}
+            loading="lazy"
             className="object-contain p-3 transition-transform duration-200 group-hover:scale-[1.03]"
           />
         ) : (

@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Product } from '../../domain/product/product.entity';
 import { ProductRepository } from '../../domain/product/product.repository';
-import { IFindProducts, IGetProductsGroupedByCategoryRequest, IGetProductsGroupedByCategoryResponse, IGetProductsResponse, IProductsGroupedByCategoryResponse } from '../../../../packages/contracts/model/product/product.model';
+import { IFindProducts, IGetProductsGroupedByCategoryRequest, IGetProductsGroupedByCategoryResponse, IGetProductsRequest, IGetProductsResponse, IProductsGroupedByCategoryResponse } from '../../../../packages/contracts/model/product/product.model';
 import { ProductGrpcClient } from '../../infrastructure/grpc/product-grpc.client';
 
 @Injectable()
@@ -13,6 +13,10 @@ export class ProductService {
 
   async findAll(input?: IFindProducts): Promise<IGetProductsResponse> {
     return this.productService.findAll(input);
+  }
+
+  async getProducts(input?: IGetProductsRequest): Promise<IGetProductsResponse> {
+    return this.productService.getProducts(input);
   }
 
   async getFeaturedProducts(): Promise<IGetProductsResponse> {

@@ -4,7 +4,7 @@ import { ProductService } from '../../application/product/product.service';
 import { JwtAuthGuard } from '../../domain/identity/jwt-auth.guard';
 import { Public } from '../../domain/identity/public.decorator';
 import { Product } from '../../domain/product/product.entity';
-import { IFindProducts, IGetProductsGroupedByCategoryRequest } from '../../../../packages/contracts/model/product/product.model';
+import { IGetProductsGroupedByCategoryRequest, IGetProductsRequest } from '../../../../packages/contracts/model/product/product.model';
 import { GetProductsGroupedByCategoryDto } from '../dto/product.dto';
 
 @ApiTags('Products')
@@ -19,15 +19,30 @@ export class ProductController {
   @ApiOperation({ summary: 'Get all products' })
   @ApiResponse({ status: 200, description: 'List of products retrieved successfully' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  async findAll(@Query('category') category?: string) {
+  async findAll(
+    @Query('category') category?: string,
+    @Query('search') search?: string,
+    @Query('limit') limit?: string,
+    @Query('offset') offset?: string,
+  ) {
     if (category) {
       const categoryId = parseInt(category, 10);
       const products = await this.productService.findByCategory(categoryId);
       return { products, total: products.length };
     }
-    const input: IFindProducts = {};
-    const products = await this.productService.findAll(input);
-    return { ...products };
+
+    const parsedLimit = limit === undefined ? undefined : Number(limit);
+    const parsedOffset = offset === undefined ? undefined : Number(offset);
+    const input: IGetProductsRequest = {
+      search,
+      limit: parsedLimit !== undefined && Number.isInteger(parsedLimit) && parsedLimit > 0
+        ? Math.min(parsedLimit, 100)
+        : undefined,
+      offset: parsedOffset !== undefined && Number.isInteger(parsedOffset) && parsedOffset >= 0
+        ? parsedOffset
+        : undefined,
+    };
+    return this.productService.getProducts(input);
   }
 
   @Public()

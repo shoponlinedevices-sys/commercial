@@ -115,7 +115,7 @@ export default function HomePage() {
   const loadProducts = async () => {
     try {
       setProductsLoading(true);
-      const data = await productService.getProducts();
+      const data = await productService.getProducts(undefined, 10);
       setProducts(filterSellableProducts(data));
     } catch (error) {
       console.error('Error loading products:', error);
@@ -206,7 +206,8 @@ export default function HomePage() {
                               src={product.image}
                               alt={product.name}
                               fill
-                              sizes="(max-width: 768px) 40vw, 25vw"
+                              sizes="(max-width: 768px) 33vw, 25vw"
+                              quality={80}
                               className="object-contain"
                               priority={index === 0}
                             />

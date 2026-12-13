@@ -46,6 +46,10 @@ export class ProductGrpcClient implements OnModuleInit {
         );
   };
 
+  getProducts(input?: IGetProductsRequest): Promise<IGetProductsResponse> {
+    return firstValueFrom(this.productService.getProducts(input));
+  }
+
   async create(data: Omit<Product, 'id'> & { createdBy?: string | number }): Promise<Product> {
     const request: ICreateProductRequest = {
       name: data.name,
