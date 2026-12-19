@@ -21,10 +21,10 @@ test('records valid presence heartbeats with an upsert', async () => {
   const service = createCmsService(async () => [], calls);
   const visitorId = '8c8419ad-7a80-42a9-a87f-8bbdf0a415fd';
 
-  assert.deepEqual(await service.recordPresenceHeartbeat(visitorId), { recorded: true });
+  assert.deepEqual(await service.recordPresenceHeartbeat(visitorId, 'shop'), { recorded: true });
   assert.match(calls[0].sql, /INSERT INTO tbl_online_presence/);
-  assert.match(calls[0].sql, /ON DUPLICATE KEY UPDATE last_seen = CURRENT_TIMESTAMP/);
-  assert.deepEqual(calls[0].parameters, [visitorId]);
+  assert.match(calls[0].sql, /ON DUPLICATE KEY UPDATE last_seen = CURRENT_TIMESTAMP, source = VALUES\(source\)/);
+  assert.deepEqual(calls[0].parameters, [visitorId, 'shop']);
 });
 
 test('rejects invalid presence visitor identifiers before writing', async () => {
@@ -38,11 +38,14 @@ test('rejects invalid presence visitor identifiers before writing', async () => 
 test('counts only recent active visitors and prunes old presence records', async () => {
   const calls: QueryCall[] = [];
   const service = createCmsService(async (sql) => {
-    if (sql.includes('COUNT(*) AS activeVisitors')) return [{ activeVisitors: '4' }];
+    if (sql.includes('GROUP BY COALESCE(source')) return [{ source: 'web', activeVisitors: '4' }];
     return [];
   }, calls);
 
-  assert.deepEqual(await service.getOnlinePresence(), { activeVisitors: 4 });
+  assert.deepEqual(await service.getOnlinePresence(), {
+    activeVisitors: 4,
+    sources: [{ source: 'web', activeVisitors: 4 }],
+  });
   assert.match(calls[0].sql, /last_seen < NOW\(\) - INTERVAL 1 DAY/);
   assert.match(calls[1].sql, /last_seen >= NOW\(\) - INTERVAL 2 MINUTE/);
 });
@@ -128,6 +131,7 @@ test('records an existing entity using parameterized values', async () => {
     userId: '17',
     pageUrl: 'https://shop.example/products/9?campaign=private',
     referrerUrl: '',
+    source: 'shop',
   });
 
   assert.deepEqual(result, { viewEventId: '21' });
@@ -140,6 +144,7 @@ test('records an existing entity using parameterized values', async () => {
     '17',
     'https://shop.example/products/9',
     null,
+    'shop',
   ]);
 });
 
@@ -158,6 +163,7 @@ test('applies scoped filters, newest-first ordering, and pagination', async () =
         userId: '',
         pageUrl: '',
         referrerUrl: '',
+        source: 'shop',
         viewedAt: '2026-10-17T00:00:00.000Z',
       }];
     }
@@ -187,6 +193,7 @@ test('applies scoped filters, newest-first ordering, and pagination', async () =
   assert.equal(result.page, 2);
   assert.equal(result.total, '51');
   assert.equal(result.items[0].entityType, 'product');
+  assert.equal(result.items[0].source, 'shop');
 });
 
 test('does not turn database failures into successful event writes', async () => {

@@ -144,6 +144,7 @@ export type ViewEvent = {
   userId: string;
   pageUrl: string;
   referrerUrl: string;
+  source: string;
   viewedAt: string;
 };
 
@@ -175,6 +176,11 @@ export type ViewEventStats = {
 
 export type HourlyPresenceSample = {
   hour: number;
+  activeVisitors: number;
+};
+
+export type PresenceSource = {
+  source: string;
   activeVisitors: number;
 };
 
@@ -344,7 +350,7 @@ export const crmApi = {
     return request<{ items: ViewEvent[]; total: string; page: number; limit: number }>(`/view-events?${params}`, {}, token);
   },
   getOnlinePresence(token: string) {
-    return request<{ activeVisitors: number }>('/view-events/presence/online', {}, token);
+    return request<{ activeVisitors: number; sources: PresenceSource[] }>('/view-events/presence/online', {}, token);
   },
   getHourlyPresence(token: string, date: string) {
     const params = new URLSearchParams({ date });

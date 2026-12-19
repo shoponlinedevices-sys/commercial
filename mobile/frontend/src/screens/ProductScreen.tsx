@@ -27,6 +27,7 @@ import { useAuth } from '../context/AuthContext';
 import { ICartLine, IProduct } from '../api/interface';
 import { get } from 'react-native/Libraries/TurboModule/TurboModuleRegistry';
 import { useFocusEffect } from '@react-navigation/native';
+import { recordViewEvent } from '../tracking';
 
 type RootStackParamList = {
   Login: undefined;
@@ -290,6 +291,7 @@ const ProductScreen: React.FC<Props> = ({
   };
 
   const handleCategoryPress = (categoryLabel: string, categoryId: number) => {
+    recordViewEvent('category', categoryId);
     setSelectedCategory(prev => prev === categoryId ? null : categoryId);
   };
 

@@ -14,7 +14,7 @@ import { registerForPushNotifications } from './src/pushNotifications';
 import ChatInbox from './src/ChatInbox';
 import {
   clearSession, crmApi, FeatureSetting, HistoryLog, InventoryItem, InventorySummary, loadSession,
-  Order, Product, ProductCost, Profile, saveSession, Supplier, User, ViewEvent, ViewStats,
+  Order, PresenceSource, Product, ProductCost, Profile, saveSession, Supplier, User, ViewEvent, ViewStats,
 } from './src/api';
 
 type Screen = 'Tổng quan' | 'Đơn hàng' | 'Khách hàng' | 'Sản phẩm' | 'Tồn kho' | 'Nhà cung cấp' | 'Giá nhập' | 'Lượt xem' | 'Tin nhắn' | 'Nhật ký' | 'Cài đặt' | 'Trợ giúp';
@@ -22,6 +22,21 @@ type FormKind = 'order' | 'product' | 'inventory' | 'supplier' | 'cost' | null;
 type FormState = Record<string, string>;
 type OrderStatus = 'Mới' | 'Đang xử lý' | 'Đã giao' | 'Đã hủy';
 type ChatNotification = { conversationId: string; senderName: string; body: string };
+
+const sourceLabel = (source: string) => ({ web: 'Web', shop: 'Shop', mobile: 'App mobile', unknown: 'Không rõ' }[source] || source || 'Không rõ');
+const sourceStyle = (source: string, pageUrl = '') => {
+  const normalized = (source || '').toLowerCase();
+  if (normalized === 'web') return styles.badgeBlue;
+  if (normalized === 'shop') return styles.badgeShop;
+  if (normalized === 'mobile') return styles.badgeMobile;
+  if (normalized === 'unknown') {
+    if (pageUrl.includes('shop.')) return styles.badgeShop;
+    if (pageUrl.startsWith('mobile://')) return styles.badgeMobile;
+    if (pageUrl) return styles.badgeBlue;
+    return styles.badgeUnknown;
+  }
+  return styles.badgeUnknown;
+};
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -110,6 +125,7 @@ function CrmApp() {
   const [costDetails, setCostDetails] = useState<ProductCost | null>(null);
   const [logs, setLogs] = useState<HistoryLog[]>([]);
   const [online, setOnline] = useState<number | null>(null);
+  const [onlineSources, setOnlineSources] = useState<PresenceSource[]>([]);
   const [hourly, setHourly] = useState<Array<{ hour: number; activeVisitors: number }>>([]);
   const [presenceDate, setPresenceDate] = useState(today());
   const [exportFromDate, setExportFromDate] = useState(`${today().slice(0, 7)}-01`);
@@ -296,7 +312,7 @@ function CrmApp() {
           crmApi.getOnlinePresence(token),
           crmApi.getHourlyPresence(token, presenceDate),
         ]);
-        if (active) { setOnline(current.activeVisitors); setHourly(history.samples || []); }
+        if (active) { setOnline(current.activeVisitors); setOnlineSources(current.sources || []); setHourly(history.samples || []); }
       } catch (presenceError) {
         if (active) setError(asError(presenceError));
       }
@@ -659,6 +675,12 @@ function CrmApp() {
           <Stat label="Khách hàng" value={String(new Set(orders.map((order) => String(order.userId))).size)} icon="people-outline" />
           <Stat label="Đang online" value={online === null ? '—' : String(online)} icon="radio-outline" />
         </View>
+        <View style={styles.onlineSourceBreakdown}>
+          <Text style={styles.muted}>Online theo app</Text>
+          {onlineSources.length === 0 ? <Text style={styles.muted}>Chưa có dữ liệu chi tiết</Text> : onlineSources.map((source) => (
+            <Text key={source.source} style={[styles.badge, sourceStyle(source.source)]}>{sourceLabel(source.source)} · {source.activeVisitors}</Text>
+          ))}
+        </View>
         <Card title="Đơn hàng gần đây" action={<LinkButton label="Tất cả" onPress={() => setScreen('Đơn hàng')} />}>
           {orders.slice(0, 5).map((order) => <OrderCard key={String(order.id)} order={order} customer={profiles[String(order.userId)]} onStatus={changeOrderStatus} />)}
           {!orders.length && <Empty label="Chưa có đơn hàng." />}
@@ -798,7 +820,7 @@ function CrmApp() {
         <Text style={styles.sectionTitle}>Lượt xem theo ngày</Text>
         {viewStats?.dailyViews?.map((item) => <View style={styles.compactRow} key={item.date}><Text style={styles.flex}>{new Date(`${item.date}T00:00:00`).toLocaleDateString('vi-VN')}</Text><Text style={styles.cardTitle}>{item.views} lượt</Text></View>)}
         <Text style={styles.sectionTitle}>Lịch sử xem · {viewTotal} sự kiện</Text>
-        {viewEvents.map((event) => <View style={styles.itemRow} key={event.viewEventId}><View style={styles.flex}><Text style={styles.cardTitle}>{event.entityName || `${event.entityType} #${event.entityId}`}</Text><Text style={styles.muted}>{formatDate(event.viewedAt)} · {event.visitorId || 'Khách ẩn danh'}</Text><Text style={styles.detailText}>Phiên: {event.sessionId || '—'} · Trang: {event.pageUrl || '—'}</Text></View>{event.userId ? <LinkButton label={`KH #${event.userId}`} onPress={() => { setCustomerFocus(event.userId); setQuery(''); setScreen('Khách hàng'); }} /> : null}</View>)}
+        {viewEvents.map((event) => <View style={styles.itemRow} key={event.viewEventId}><View style={styles.flex}><View style={styles.eventTitleRow}><Text style={styles.cardTitle}>{event.entityName || `${event.entityType} #${event.entityId}`}</Text><Text style={[styles.badge, sourceStyle(event.source, event.pageUrl)]}>{sourceLabel(event.source)}</Text></View><Text style={styles.muted}>{formatDate(event.viewedAt)} · {event.visitorId || 'Khách ẩn danh'}</Text><Text style={styles.detailText}>Phiên: {event.sessionId || '—'} · Trang: {event.pageUrl || '—'}</Text></View>{event.userId ? <LinkButton label={`KH #${event.userId}`} onPress={() => { setCustomerFocus(event.userId); setQuery(''); setScreen('Khách hàng'); }} /> : null}</View>)}
         {!viewEvents.length && <Empty label={loading ? 'Đang tải dữ liệu...' : 'Không tìm thấy lượt xem.'} />}
         <View style={styles.actions}><LinkButton label="← Trước" disabled={viewPage <= 1} onPress={() => void loadViews(Math.max(1, viewPage - 1))} /><Text style={styles.muted}>Trang {viewPage} / {Math.max(1, Math.ceil(Number(viewTotal) / 25))}</Text><LinkButton label="Tiếp →" disabled={viewPage >= Math.ceil(Number(viewTotal) / 25)} onPress={() => void loadViews(viewPage + 1)} /></View>
       </Card>
@@ -1002,6 +1024,12 @@ const styles = StyleSheet.create({
   badge: { alignSelf: 'flex-start', overflow: 'hidden', backgroundColor: '#e7f4ed', color: '#317254', paddingHorizontal: 9, paddingVertical: 5, borderRadius: 30, fontSize: 10, fontWeight: '700', marginTop: 4 },
   badgeRed: { backgroundColor: '#fcebea', color: '#b04e48' },
   badgeAmber: { backgroundColor: '#fff3d8', color: '#9b6c16' },
+  badgeBlue: { backgroundColor: '#e8f1fa', color: '#2f5d8a' },
+  badgeShop: { backgroundColor: '#fff1df', color: '#8a5a24' },
+  badgeMobile: { backgroundColor: '#eceafa', color: '#4b4a86' },
+  badgeUnknown: { backgroundColor: '#eef1ef', color: '#6b7572' },
+  onlineSourceBreakdown: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: -8, marginBottom: 24 },
+  eventTitleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' },
   money: { color: '#167a62', fontSize: 14, fontWeight: '800', marginTop: 5 },
   detailText: { color: '#667b72', fontSize: 12, lineHeight: 19, marginTop: 3 },
   empty: { paddingVertical: 20, alignItems: 'center' },

@@ -4,6 +4,7 @@ export type TrackedEntityType = 'category' | 'brand' | 'product';
 
 const VISITOR_ID_KEY = 'commercial_view_tracking_visitor_id';
 const SESSION_ID_KEY = 'commercial_view_tracking_session_id';
+const SOURCE = 'web';
 
 function createId(): string {
   if (typeof window.crypto.randomUUID === 'function') return window.crypto.randomUUID();
@@ -44,6 +45,7 @@ export function recordViewEvent(entityType: TrackedEntityType, entityId: number 
     sessionId: getOrCreateId(window.sessionStorage, SESSION_ID_KEY),
     pageUrl: safePageUrl(window.location.href),
     referrerUrl: safePageUrl(document.referrer),
+    source: SOURCE,
   };
   const token = window.localStorage.getItem('access_token');
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
@@ -65,14 +67,11 @@ export function recordViewEvent(entityType: TrackedEntityType, entityId: number 
 export function recordPresenceHeartbeat() {
   if (typeof window === 'undefined' || document.visibilityState !== 'visible') return;
 
-  const body = { visitorId: getOrCreateId(window.localStorage, VISITOR_ID_KEY) };
-  const token = window.localStorage.getItem('access_token');
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-  if (token) headers.Authorization = `Bearer ${token}`;
+  const body = { visitorId: getOrCreateId(window.localStorage, VISITOR_ID_KEY), source: SOURCE };
 
   void fetch(`${GATEWAY_URL}/view-events/presence/heartbeat`, {
     method: 'POST',
-    headers,
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
     keepalive: true,
     cache: 'no-store',

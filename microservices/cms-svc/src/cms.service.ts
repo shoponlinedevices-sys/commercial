@@ -11,6 +11,7 @@ import {
   validatePresenceVisitorId,
   validateStatsFilters,
   validateViewEventFilters,
+  validateViewSource,
 } from './view-event.validation';
 
 interface ViewEventRow {
@@ -23,6 +24,7 @@ interface ViewEventRow {
   userId: string | null;
   pageUrl: string | null;
   referrerUrl: string | null;
+  source: string | null;
   viewedAt: Date | string;
 }
 
@@ -79,13 +81,14 @@ export class CmsService implements OnModuleInit, OnModuleDestroy {
     if (this.presenceSnapshotTimer) clearInterval(this.presenceSnapshotTimer);
   }
 
-  async recordPresenceHeartbeat(visitorId: string) {
+  async recordPresenceHeartbeat(visitorId: string, source = 'unknown') {
     const validatedVisitorId = validatePresenceVisitorId(visitorId);
+    const validatedSource = validateViewSource(source);
     await this.dataSource.query(
-      `INSERT INTO tbl_online_presence (visitor_id, last_seen)
-       VALUES (?, CURRENT_TIMESTAMP)
-       ON DUPLICATE KEY UPDATE last_seen = CURRENT_TIMESTAMP`,
-      [validatedVisitorId],
+      `INSERT INTO tbl_online_presence (visitor_id, source, last_seen)
+       VALUES (?, ?, CURRENT_TIMESTAMP)
+       ON DUPLICATE KEY UPDATE last_seen = CURRENT_TIMESTAMP, source = VALUES(source)`,
+      [validatedVisitorId, validatedSource],
     );
     return { recorded: true };
   }
@@ -97,12 +100,20 @@ export class CmsService implements OnModuleInit, OnModuleDestroy {
        ORDER BY last_seen
        LIMIT 1000`,
     );
-    const rows: Array<{ activeVisitors: string | number }> = await this.dataSource.query(
-      `SELECT COUNT(*) AS activeVisitors
+    const rows: Array<{ source: string; activeVisitors: string | number }> = await this.dataSource.query(
+      `SELECT COALESCE(source, 'unknown') AS source, COUNT(*) AS activeVisitors
        FROM tbl_online_presence
-       WHERE last_seen >= NOW() - INTERVAL 2 MINUTE`,
+       WHERE last_seen >= NOW() - INTERVAL 2 MINUTE
+       GROUP BY COALESCE(source, 'unknown')`,
     );
-    return { activeVisitors: Number(rows[0]?.activeVisitors ?? 0) };
+    const sources = rows.map((row) => ({
+      source: String(row.source),
+      activeVisitors: Number(row.activeVisitors),
+    }));
+    return {
+      activeVisitors: sources.reduce((total, row) => total + row.activeVisitors, 0),
+      sources,
+    };
   }
 
   async getHourlyPresence(date: string) {
@@ -196,8 +207,8 @@ export class CmsService implements OnModuleInit, OnModuleDestroy {
 
     const result: InsertResult = await this.dataSource.query(
       `INSERT INTO tbl_view_events
-        (entity_type, entity_id, visitor_id, session_id, user_id, page_url, referrer_url)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        (entity_type, entity_id, visitor_id, session_id, user_id, page_url, referrer_url, source)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         event.entityType,
         event.entityId,
@@ -206,6 +217,7 @@ export class CmsService implements OnModuleInit, OnModuleDestroy {
         event.userId ?? null,
         event.pageUrl ?? null,
         event.referrerUrl ?? null,
+        event.source ?? 'unknown',
       ],
     );
     return { viewEventId: String(result.insertId) };
@@ -239,9 +251,10 @@ export class CmsService implements OnModuleInit, OnModuleDestroy {
            e.visitor_id AS visitorId,
            e.session_id AS sessionId,
            e.user_id AS userId,
-           e.page_url AS pageUrl,
-           e.referrer_url AS referrerUrl,
-           DATE_FORMAT(
+e.page_url AS pageUrl,
+            e.referrer_url AS referrerUrl,
+            e.source AS source,
+            DATE_FORMAT(
              CONVERT_TZ(e.viewed_at, @@session.time_zone, '+00:00'),
              '%Y-%m-%dT%H:%i:%s.000Z'
            ) AS viewedAt
@@ -265,6 +278,7 @@ export class CmsService implements OnModuleInit, OnModuleDestroy {
         userId: row.userId ?? '',
         pageUrl: row.pageUrl ?? '',
         referrerUrl: row.referrerUrl ?? '',
+        source: row.source ?? 'unknown',
         viewedAt: this.toIsoDate(row.viewedAt),
       })),
       total: String(countRows[0]?.total ?? '0'),

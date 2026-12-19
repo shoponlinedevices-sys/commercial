@@ -5,7 +5,7 @@ import {
   Bell, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, ClipboardList, Clock3, LayoutDashboard,
   Eye, History, Menu, PackageCheck, Plus, Search, Settings, ShoppingBag, TrendingUp, Users, X, Building2, CircleDollarSign, MessageSquare,
 } from 'lucide-react';
-import { crmApi, FeatureSetting, GatewayOrder, GatewayProduct, HistoryLog, InventoryItem, InventorySummary, UserProfile } from '@/lib/crm-api';
+import { crmApi, FeatureSetting, GatewayOrder, GatewayProduct, HistoryLog, InventoryItem, InventorySummary, PresenceSource, UserProfile } from '@/lib/crm-api';
 import ViewEventsPanel from '@/components/ViewEventsPanel';
 import OnlinePresenceHistoryPanel from '@/components/OnlinePresenceHistoryPanel';
 import SuppliersPanel from '@/components/SuppliersPanel';
@@ -29,6 +29,9 @@ const mapOrder = (order: GatewayOrder, customerProfile?: UserProfile): Order => 
   const total = Number(order.totalAmount) || lineTotal;
   return { id: `#DH-${order.id}`, userId: order.userId, customer, email: customerProfile?.email || 'Chưa có email', items: order.orderLines?.reduce((sum, line) => sum + line.quantity, 0) || 0, total, status: statusToLabel[order.status] || 'Mới', createdAt: order.createdAt, date: new Date(order.createdAt).toLocaleString('vi-VN'), initials: customer.split(' ').map((part) => part[0]).slice(-2).join('').toUpperCase(), tone: 'blue' };
 };
+
+const sourceLabel = (source: string) => ({ web: 'Web', shop: 'Shop', mobile: 'App mobile', unknown: 'Không rõ' }[source] || source || 'Không rõ');
+const sourceClassName = (source: string) => ({ web: 'source-web', shop: 'source-shop', mobile: 'source-mobile' }[source] || 'source-unknown');
 
 export default function Dashboard() {
   const [currentPage, setCurrentPage] = useState<PageType>('dashboard');
@@ -61,6 +64,7 @@ export default function Dashboard() {
   const [historyLogs, setHistoryLogs] = useState<HistoryLog[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [onlineVisitors, setOnlineVisitors] = useState<number | null>(null);
+  const [onlineSources, setOnlineSources] = useState<PresenceSource[]>([]);
   const [onlinePresenceError, setOnlinePresenceError] = useState('');
   const [onlinePresenceCheckedAt, setOnlinePresenceCheckedAt] = useState('');
   const [historyQuery, setHistoryQuery] = useState('');
@@ -165,6 +169,7 @@ export default function Dashboard() {
       crmApi.getOnlinePresence(token).then((presence) => {
         if (!active) return;
         setOnlineVisitors(presence.activeVisitors);
+        setOnlineSources(presence.sources || []);
         setOnlinePresenceCheckedAt(new Date().toLocaleTimeString('vi-VN'));
         setOnlinePresenceError('');
       }).catch((requestError: Error) => {
@@ -482,6 +487,12 @@ export default function Dashboard() {
             <>
               <div className="intro"><div><p className="eyebrow">{new Date().toLocaleDateString('vi-VN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }).toUpperCase()}</p><h1>Chào buổi sáng, {user?.username || 'Thảo'} <span>✦</span></h1><p className="subtitle">Đây là những gì đang diễn ra với cửa hàng hôm nay.</p></div><button className="primary-button" onClick={() => setShowForm(true)}><Plus size={18} /> Tạo đơn hàng</button></div>
               <div className="stats-grid"><Stat icon={<TrendingUp size={19} />} label="Doanh thu tháng này" value={formatVnd(stats.revenue)} trend={stats.revenue > 0 ? stats.monthlyRevenueOrders + ' đơn đã giao' : '—'} hint="đơn đã giao hoặc hoàn thành" tone="orange" /><Stat icon={<ClipboardList size={19} />} label="Tổng đơn hàng" value={String(stats.totalOrders)} trend={stats.totalOrders > 0 ? '+' + stats.monthlyRevenueOrders : '0'} hint="từ dữ liệu thực" tone="blue" /><Stat icon={<Clock3 size={19} />} label="Chờ xử lý" value={String(stats.pending).padStart(2, '0')} trend={stats.pending > 0 ? 'Cần chú ý' : 'Không có'} hint={stats.pending > 0 ? 'đơn hàng mới' : 'tất cả đã xử lý'} tone={stats.pending > 0 ? 'yellow' : 'green'} /><Stat icon={<Users size={19} />} label="Khách hàng riêng biệt" value={String(new Set(orders.map(o => o.customer)).size)} trend={stats.totalOrders > 0 ? 'Có dữ liệu' : '—'} hint="từ đơn hàng" tone="green" /><Stat icon={<Users size={19} />} label="Đang online" value={onlineVisitors === null ? '—' : onlineVisitors.toLocaleString('vi-VN')} trend={onlinePresenceError ? 'Không khả dụng' : onlineVisitors === null ? 'Đang tải' : 'Trực tiếp'} hint={onlinePresenceError || (onlinePresenceCheckedAt ? `Cập nhật ${onlinePresenceCheckedAt}` : 'Trình duyệt hoạt động trong 2 phút')} tone="green" /></div>
+              <div className="online-source-breakdown">
+                <span className="online-source-label">Online theo app</span>
+                {onlineSources.length === 0 ? <span className="online-source-empty">Chưa có dữ liệu chi tiết</span> : onlineSources.map((source) => (
+                  <span key={source.source} className={`source-badge ${sourceClassName(source.source)}`}>{sourceLabel(source.source)} · {source.activeVisitors}</span>
+                ))}
+              </div>
               {token && <OnlinePresenceHistoryPanel token={token} />}
             </>
           )}

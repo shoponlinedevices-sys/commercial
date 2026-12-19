@@ -34,6 +34,9 @@ let NotificationProvider = class NotificationProvider {
     async sendCrmOrderBadge(badgeCount, alert) {
         return (0, rxjs_1.firstValueFrom)(this.notificationService.sendCrmOrderBadge({ badgeCount, alert }));
     }
+    async sendCrmChatMessage(data) {
+        return (0, rxjs_1.firstValueFrom)(this.notificationService.sendCrmChatMessage(data));
+    }
     async getUserNotifications(userId) {
         const response = await (0, rxjs_1.firstValueFrom)(this.notificationService.getUserNotifications({ userId }));
         return response.notifications;

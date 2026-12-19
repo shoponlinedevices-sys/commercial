@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { recordViewEvent } from '../tracking';
 import {
   View,
   Text,
@@ -10,7 +11,8 @@ import {
   Alert,
 } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { fetchProduct, Product } from '../api/productApi';
+import { fetchProduct } from '../api/productApi';
+import type { IProduct } from '../api/interface/product';
 
 type RootStackParamList = {
   Login: undefined;
@@ -22,8 +24,12 @@ type Props = NativeStackScreenProps<RootStackParamList, 'ProductDetail'>;
 
 const ProductDetailScreen: React.FC<Props> = ({ navigation, route }) => {
   const { productId } = route.params;
-  const [product, setProduct] = useState<Product | null>(null);
+  const [product, setProduct] = useState<IProduct | null>(null);
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    recordViewEvent('product', productId);
+  }, [productId]);
 
   useEffect(() => {
     async function loadProduct() {

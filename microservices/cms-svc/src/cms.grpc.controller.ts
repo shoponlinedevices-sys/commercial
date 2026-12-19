@@ -52,8 +52,8 @@ export class CmsGrpcController {
   }
 
   @GrpcMethod('CmsService', 'RecordPresenceHeartbeat')
-  recordPresenceHeartbeat(request: { visitorId: string }) {
-    return this.cmsService.recordPresenceHeartbeat(request.visitorId);
+  recordPresenceHeartbeat(request: { visitorId: string; source?: string }) {
+    return this.cmsService.recordPresenceHeartbeat(request.visitorId, request.source);
   }
 
   @GrpcMethod('CmsService', 'GetOnlinePresence')

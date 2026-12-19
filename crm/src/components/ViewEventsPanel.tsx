@@ -54,6 +54,25 @@ function entityLabel(type: ViewEntityType): string {
   return { category: 'Danh mục', brand: 'Thương hiệu', product: 'Sản phẩm' }[type];
 }
 
+function sourceInfo(source: string, pageUrl: string): { label: string; className: string } {
+  const normalized = (source || '').toLowerCase();
+  if (normalized === 'web') return { label: 'Web', className: 'source-web' };
+  if (normalized === 'shop') return { label: 'Shop', className: 'source-shop' };
+  if (normalized === 'mobile') return { label: 'App mobile', className: 'source-mobile' };
+  if (normalized === 'unknown') {
+    if (pageUrl.includes('shop.')) return { label: 'Shop', className: 'source-shop' };
+    if (pageUrl.startsWith('mobile://')) return { label: 'App mobile', className: 'source-mobile' };
+    if (pageUrl) return { label: 'Web', className: 'source-web' };
+    return { label: 'Không rõ', className: 'source-unknown' };
+  }
+  return { label: source, className: 'source-unknown' };
+}
+
+function sourceBadge(item: ViewEvent) {
+  const info = sourceInfo(item.source, item.pageUrl);
+  return <span className={`source-badge ${info.className}`}>{info.label}</span>;
+}
+
 export default function ViewEventsPanel({ token, onOpenCustomer }: ViewEventsPanelProps) {
   const [form, setForm] = useState<FilterForm>(emptyFilters);
   const [filters, setFilters] = useState<FilterForm | null>(null);
@@ -202,13 +221,14 @@ export default function ViewEventsPanel({ token, onOpenCustomer }: ViewEventsPan
       </div>
       <div className="table-wrap view-event-table">
         <table>
-          <thead><tr><th>THỜI GIAN</th><th>ĐỐI TƯỢNG</th><th>KHÁCH TRUY CẬP</th><th>PHIÊN</th><th>KHÁCH HÀNG</th><th>TRANG / NGUỒN</th></tr></thead>
+          <thead><tr><th>THỜI GIAN</th><th>APP</th><th>ĐỐI TƯỢNG</th><th>KHÁCH TRUY CẬP</th><th>PHIÊN</th><th>KHÁCH HÀNG</th><th>TRANG / NGUỒN</th></tr></thead>
           <tbody>
-            {loading && <tr><td colSpan={6} className="view-event-state">Đang tải sự kiện...</td></tr>}
-            {!loading && !error && events.length === 0 && <tr><td colSpan={6} className="view-event-state">Không tìm thấy lượt xem phù hợp.</td></tr>}
+            {loading && <tr><td colSpan={7} className="view-event-state">Đang tải sự kiện...</td></tr>}
+            {!loading && !error && events.length === 0 && <tr><td colSpan={7} className="view-event-state">Không tìm thấy lượt xem phù hợp.</td></tr>}
             {!loading && events.map((item) => (
               <tr key={item.viewEventId}>
                 <td>{new Date(item.viewedAt).toLocaleString('vi-VN')}</td>
+                <td>{sourceBadge(item)}</td>
                 <td><strong>{item.entityName || `${entityLabel(item.entityType)} #${item.entityId}`}</strong><small className="view-event-subtext">{entityLabel(item.entityType)} · #{item.entityId}</small></td>
                 <td>{item.visitorId || 'Ẩn danh chưa định danh'}</td>
                 <td>{item.sessionId || '—'}</td>

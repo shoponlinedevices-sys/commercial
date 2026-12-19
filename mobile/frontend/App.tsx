@@ -6,6 +6,7 @@ import LoginScreen from './src/screens/LoginScreen';
 import ProductScreen from './src/screens/ProductScreen';
 import ProductDetailScreen from './src/screens/ProductDetailScreen';
 import { AuthProvider } from './src/context/AuthContext';
+import { PresenceTracker } from './src/tracking';
 import CartScreen from './src/screens/Cart/CartScreen';
 import NotificationScreen from './src/screens/NotificationScreen';
 import OrderScreen from './src/screens/OrderScreen';
@@ -36,6 +37,7 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
 const App = () => {
   return (
      <AuthProvider>
+      <PresenceTracker />
       <SafeAreaProvider>
         <NavigationContainer>
           <Stack.Navigator

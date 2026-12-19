@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import ChatWidget from "@/components/chat/ChatWidget";
+import { recordViewEvent } from "@/lib/presence";
 
 const GATEWAY_URL = (process.env.NEXT_PUBLIC_GATEWAY_URL || "http://localhost:4000").replace(/\/+$/, "");
 
@@ -77,6 +79,17 @@ export default function Home() {
       .catch((error) => setMessage(error.message))
       .finally(() => setLoading(false));
   }, []);
+
+  const loggedProducts = useRef<Set<number>>(new Set());
+
+  useEffect(() => {
+    if (loading) return;
+    for (const product of products) {
+      if (loggedProducts.current.has(product.id)) continue;
+      loggedProducts.current.add(product.id);
+      recordViewEvent("product", product.id);
+    }
+  }, [loading, products]);
 
   const fetchProfile = async () => {
     if (!token || !userId) return;
@@ -635,6 +648,7 @@ export default function Home() {
           )}
         </section>
       )}
+      <ChatWidget />
     </main>
   );
 }

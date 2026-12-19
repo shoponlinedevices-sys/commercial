@@ -30,8 +30,8 @@ interface CmsGrpcService {
   listViewEvents(request: ListViewEventsRequest): Observable<ListViewEventsResponse>;
   getViewEventStats(request: ViewEventStatsRequest): Observable<ViewEventStatsResponse>;
   listViewEventEntityTotals(request: ViewEventEntityTotalsRequest): Observable<ViewEventEntityTotalsResponse>;
-  recordPresenceHeartbeat(request: { visitorId: string }): Observable<{ recorded: boolean }>;
-  getOnlinePresence(request: Record<string, never>): Observable<{ activeVisitors: number }>;
+  recordPresenceHeartbeat(request: { visitorId: string; source?: string }): Observable<{ recorded: boolean }>;
+  getOnlinePresence(request: Record<string, never>): Observable<{ activeVisitors: number; sources: Array<{ source: string; activeVisitors: number }> }>;
   getHourlyPresence(request: { date: string }): Observable<HourlyPresenceResponse>;
   getHourlyPresenceRange(request: { from: string; to: string }): Observable<HourlyPresenceRangeResponse>;
 }
@@ -55,6 +55,7 @@ interface RecordViewEventRequest {
   userId: string;
   pageUrl: string;
   referrerUrl: string;
+  source: string;
 }
 
 interface ListViewEventsRequest {
@@ -152,6 +153,7 @@ export class ViewEventsController implements OnModuleInit {
       userId: request.user?.id == null ? '' : String(request.user.id),
       pageUrl: this.bodyString(body, 'pageUrl'),
       referrerUrl: this.bodyString(body, 'referrerUrl'),
+      source: this.bodyString(body, 'source') || 'unknown',
     };
     return this.execute(() => this.cms.recordViewEvent(payload));
   }
@@ -165,7 +167,10 @@ export class ViewEventsController implements OnModuleInit {
     schema: {
       type: 'object',
       required: ['visitorId'],
-      properties: { visitorId: { type: 'string', format: 'uuid' } },
+      properties: {
+        visitorId: { type: 'string', format: 'uuid' },
+        source: { type: 'string', enum: ['web', 'shop', 'mobile', 'unknown'] },
+      },
     },
   })
   async recordPresenceHeartbeat(@Body() body: Record<string, unknown> | undefined) {
@@ -173,7 +178,8 @@ export class ViewEventsController implements OnModuleInit {
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(visitorId)) {
       throw new BadRequestException('visitorId must be a UUID');
     }
-    return this.execute(() => this.cms.recordPresenceHeartbeat({ visitorId }));
+    const source = this.bodyString(body, 'source') || 'unknown';
+    return this.execute(() => this.cms.recordPresenceHeartbeat({ visitorId, source }));
   }
 
   @Get('/presence/online')

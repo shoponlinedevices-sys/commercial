@@ -21,6 +21,9 @@ let ProductService = class ProductService {
     async findAll(input) {
         return this.productService.findAll(input);
     }
+    async getProducts(input) {
+        return this.productService.getProducts(input);
+    }
     async getFeaturedProducts() {
         return this.productService.getFeaturedProducts();
     }

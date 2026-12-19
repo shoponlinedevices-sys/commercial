@@ -21,6 +21,7 @@ message RecordViewEventRequest {
   string userId = 5;
   string pageUrl = 6;
   string referrerUrl = 7;
+  string source = 8;
 }
 
 message RecordViewEventResponse {
@@ -51,6 +52,7 @@ message ViewEvent {
   string pageUrl = 8;
   string referrerUrl = 9;
   string viewedAt = 10;
+  string source = 11;
 }
 
 message ListViewEventsResponse {
@@ -103,6 +105,7 @@ message ViewEventEntityTotalsResponse {
 
 message PresenceHeartbeatRequest {
   string visitorId = 1;
+  string source = 2;
 }
 
 message PresenceHeartbeatResponse {
@@ -113,6 +116,12 @@ message OnlinePresenceRequest {}
 
 message OnlinePresenceResponse {
   int32 activeVisitors = 1;
+  repeated PresenceSource sources = 2;
+}
+
+message PresenceSource {
+  string source = 1;
+  int32 activeVisitors = 2;
 }
 
 message HourlyPresenceRequest {

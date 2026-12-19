@@ -23,15 +23,24 @@ let ProductController = class ProductController {
     constructor(productService) {
         this.productService = productService;
     }
-    async findAll(category) {
+    async findAll(category, search, limit, offset) {
         if (category) {
             const categoryId = parseInt(category, 10);
             const products = await this.productService.findByCategory(categoryId);
             return { products, total: products.length };
         }
-        const input = {};
-        const products = await this.productService.findAll(input);
-        return Object.assign({}, products);
+        const parsedLimit = limit === undefined ? undefined : Number(limit);
+        const parsedOffset = offset === undefined ? undefined : Number(offset);
+        const input = {
+            search,
+            limit: parsedLimit !== undefined && Number.isInteger(parsedLimit) && parsedLimit > 0
+                ? Math.min(parsedLimit, 100)
+                : undefined,
+            offset: parsedOffset !== undefined && Number.isInteger(parsedOffset) && parsedOffset >= 0
+                ? parsedOffset
+                : undefined,
+        };
+        return this.productService.getProducts(input);
     }
     async getFeaturedProducts() {
         return this.productService.getFeaturedProducts();
@@ -72,8 +81,11 @@ __decorate([
     (0, swagger_1.ApiResponse)({ status: 200, description: 'List of products retrieved successfully' }),
     (0, swagger_1.ApiResponse)({ status: 401, description: 'Unauthorized' }),
     __param(0, (0, common_1.Query)('category')),
+    __param(1, (0, common_1.Query)('search')),
+    __param(2, (0, common_1.Query)('limit')),
+    __param(3, (0, common_1.Query)('offset')),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String]),
+    __metadata("design:paramtypes", [String, String, String, String]),
     __metadata("design:returntype", Promise)
 ], ProductController.prototype, "findAll", null);
 __decorate([

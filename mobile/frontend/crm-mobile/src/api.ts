@@ -44,8 +44,9 @@ export type ProductCost = {
 export type ViewEvent = {
   viewEventId: string; entityType: 'category' | 'brand' | 'product'; entityId: string;
   entityName: string; visitorId: string; sessionId: string; userId: string;
-  pageUrl: string; referrerUrl: string; viewedAt: string;
+  pageUrl: string; referrerUrl: string; source: string; viewedAt: string;
 };
+export type PresenceSource = { source: string; activeVisitors: number };
 export type ViewStats = {
   totalViews: string; uniqueVisitors: string;
   topEntities: Array<{ entityType: string; entityId: string; entityName: string; views: string; uniqueVisitors: string }>;
@@ -172,7 +173,7 @@ export const crmApi = {
   getHistoryLogs: (token: string) => request<HistoryLog[]>('/history-logs?limit=500', token),
   getViewEvents: (token: string, filters: Record<string, string | number | undefined>) => request<{ items: ViewEvent[]; total: string; page: number; limit: number }>(`/view-events${queryString(filters)}`, token),
   getViewStats: (token: string, filters: Record<string, string | undefined>) => request<ViewStats>(`/view-events/stats${queryString(filters)}`, token),
-  getOnlinePresence: (token: string) => request<{ activeVisitors: number }>('/view-events/presence/online', token),
+  getOnlinePresence: (token: string) => request<{ activeVisitors: number; sources: PresenceSource[] }>('/view-events/presence/online', token),
   getHourlyPresence: (token: string, date: string) => request<{ date: string; samples: Array<{ hour: number; activeVisitors: number }> }>(`/view-events/presence/hourly?date=${encodeURIComponent(date)}`, token),
   getHourlyPresenceRange: (token: string, from: string, to: string) => request<{ samples: Array<{ date: string; hour: number; activeVisitors: number }> }>(`/view-events/presence/hourly/range?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`, token),
 };

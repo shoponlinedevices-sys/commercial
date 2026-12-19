@@ -2,7 +2,9 @@ import { RpcException } from '@nestjs/microservices';
 import { status } from '@grpc/grpc-js';
 
 export const viewEntityTypes = ['category', 'brand', 'product'] as const;
+export const viewSources = ['web', 'shop', 'mobile', 'unknown'] as const;
 export type ViewEntityType = (typeof viewEntityTypes)[number];
+export type ViewSource = (typeof viewSources)[number];
 
 const MAX_UNSIGNED_BIGINT = 18446744073709551615n;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -16,6 +18,7 @@ export interface RecordViewEventInput {
   userId?: string;
   pageUrl?: string;
   referrerUrl?: string;
+  source?: ViewSource;
 }
 
 export interface ViewEventFilters {
@@ -49,6 +52,11 @@ export function validatePresenceVisitorId(value: string): string {
   return value;
 }
 
+export function validateViewSource(value: string | undefined): ViewSource {
+  if (!value) return 'unknown';
+  return viewSources.includes(value as ViewSource) ? (value as ViewSource) : invalid('source must be web, shop, mobile, or unknown');
+}
+
 function validateOptionalString(value: string, fieldName: string, maxLength: number): string | undefined {
   if (!value) return undefined;
   if (value.length > maxLength || /[\u0000-\u001f\u007f]/.test(value)) {
@@ -80,6 +88,7 @@ export function validateRecordViewEvent(input: {
   userId: string;
   pageUrl: string;
   referrerUrl: string;
+  source?: string;
 }): RecordViewEventInput {
   if (!isViewEntityType(input.entityType)) {
     throw invalid('entityType must be category, brand, or product');
@@ -101,6 +110,7 @@ export function validateRecordViewEvent(input: {
     userId,
     pageUrl: validateOptionalUrl(input.pageUrl, 'pageUrl'),
     referrerUrl: validateOptionalUrl(input.referrerUrl, 'referrerUrl'),
+    source: validateViewSource(input.source),
   };
 }
 
