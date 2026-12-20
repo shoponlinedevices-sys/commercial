@@ -3,7 +3,7 @@ FROM node:22-alpine
 WORKDIR /app/web
 
 COPY web/package.json web/package-lock.json ./
-RUN npm ci --legacy-peer-deps
+RUN --mount=type=cache,target=/root/.npm npm ci --legacy-peer-deps
 
 COPY web/ ./
 

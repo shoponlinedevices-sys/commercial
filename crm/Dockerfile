@@ -7,7 +7,7 @@ RUN corepack enable && corepack prepare pnpm@9.6.0 --activate
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY crm/package.json crm/package.json
 
-RUN pnpm install --frozen-lockfile --filter commercial-crm...
+RUN --mount=type=cache,target=/root/.local/share/pnpm/store/v9 pnpm install --frozen-lockfile --filter commercial-crm...
 
 COPY crm ./crm
 
