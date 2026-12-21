@@ -430,11 +430,11 @@ export default function Home() {
                       const cartLine = cart.find((line) => line.id === product.id);
                       if (cartLine) {
                         return (
-                          <div className="mt-3 flex flex-col sm:flex-row gap-2">
-                            <button onClick={() => changeQuantity(cartLine.id, cartLine.quantity - 1)} className="flex-1 h-11 rounded-xl border border-slate-200 font-bold text-blue-700 hover:bg-blue-50 transition">−</button>
-                            <button disabled className="h-11 w-10 rounded-xl bg-blue-50 font-bold text-blue-700 text-center">{cartLine.quantity}</button>
-                            <button onClick={() => changeQuantity(cartLine.id, cartLine.quantity + 1)} className="flex-1 h-11 rounded-xl border border-slate-200 font-bold text-blue-700 hover:bg-blue-50 transition">+</button>
-                            <button onClick={() => setCart((current) => current.filter((l) => l.id !== product.id))} className="h-11 rounded-xl border border-red-200 bg-red-50 font-bold text-red-700 hover:bg-red-100 transition">Xóa</button>
+                          <div className="mt-3 flex flex-col sm:flex-row gap-1 sm:gap-2">
+                            <button onClick={() => changeQuantity(cartLine.id, cartLine.quantity - 1)} className="h-9 w-9 rounded-xl border border-slate-200 font-bold text-blue-700 hover:bg-blue-50 transition">−</button>
+                            <button disabled className="h-9 w-8 rounded-xl bg-blue-50 font-bold text-blue-700 text-center">{cartLine.quantity}</button>
+                            <button onClick={() => changeQuantity(cartLine.id, cartLine.quantity + 1)} className="h-9 w-9 rounded-xl border border-slate-200 font-bold text-blue-700 hover:bg-blue-50 transition">+</button>
+                            <button onClick={() => setCart((current) => current.filter((l) => l.id !== product.id))} className="h-9 px-3 rounded-xl border border-red-200 bg-red-50 font-bold text-red-700 hover:bg-red-100 transition">Xóa</button>
                           </div>
                         );
                       }
