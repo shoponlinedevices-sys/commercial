@@ -375,9 +375,14 @@ export default function Home() {
               Đăng nhập
             </button>
           )}
-          <button onClick={() => setView("cart")} className="flex items-center gap-1.5 rounded-full bg-blue-700 px-4 py-2 font-bold text-white hover:bg-blue-800 transition">
+          <button onClick={() => setView("cart")} className="flex items-center gap-1.5 rounded-full bg-blue-700 px-4 py-2 font-bold text-white hover:bg-blue-800 transition relative">
             <span>🛒</span>
             Giỏ hàng ({cart.reduce((sum, line) => sum + line.quantity, 0)})
+            {cart.reduce((sum, line) => sum + line.quantity, 0) > 0 && (
+              <span className="absolute -top-2 -right-2 h-5 w-5 rounded-full bg-red-500 text-[10px] font-bold text-white flex items-center justify-center">
+                {cart.reduce((sum, line) => sum + line.quantity, 0)}
+              </span>
+            )}
           </button>
         </div>
       </header>
@@ -576,6 +581,7 @@ export default function Home() {
                       <button aria-label="Giảm" onClick={() => changeQuantity(line.id, line.quantity - 1)} className="h-10 w-10 rounded-lg border font-bold">−</button>
                       <b className="w-6 text-center">{line.quantity}</b>
                       <button aria-label="Tăng" onClick={() => changeQuantity(line.id, line.quantity + 1)} className="h-10 w-10 rounded-lg border font-bold">+</button>
+                      <button aria-label="Xóa" onClick={() => setCart((current) => current.filter((l) => l.id !== line.id))} className="h-10 w-10 rounded-lg border text-red-600 hover:bg-red-50 font-bold">Xóa</button>
                     </div>
                   </div>
                 ))}
@@ -583,6 +589,11 @@ export default function Home() {
               <div className="mt-5 flex items-center justify-between rounded-2xl bg-slate-100 p-4">
                 <b>Tổng cộng</b><b className="text-xl text-blue-700">{money(total)}</b>
               </div>
+              {cart.length > 0 && (
+                <button onClick={() => setCart([])} className="mt-3 w-full h-11 rounded-xl border border-red-200 bg-red-50 px-4 py-2 font-bold text-red-700 hover:bg-red-100 transition">
+                  Xóa toàn bộ giỏ hàng
+                </button>
+              )}
               <div className="mt-4 flex flex-col sm:flex-row gap-3">
                 <button onClick={() => setView("shop")} className="flex-1 h-14 rounded-xl border border-slate-200 bg-white px-4 py-2 font-bold text-blue-700 hover:bg-blue-50 transition">Tiếp tục mua</button>
                 <button onClick={() => setView("checkout")} className="flex-1 h-14 rounded-2xl bg-blue-700 font-bold text-lg text-white hover:bg-blue-800 transition">Tiếp tục đặt hàng</button>
