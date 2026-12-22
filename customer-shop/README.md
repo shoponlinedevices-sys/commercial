@@ -106,6 +106,15 @@ systemctl reload nginx
 
 Nếu web dùng Caddy, tạo site block tương đương cho shop với `reverse_proxy 127.0.0.1:3011`.
 
+Cấu hình Caddy đã có sẵn tại `deploy/caddy/Caddyfile`. Nếu Caddy đang quản lý cấu hình tổng:
+
+```bash
+caddy validate --config /đường-dẫn/Caddyfile
+caddy reload --config /đường-dẫn/Caddyfile
+```
+
+Hoặc import `customer-shop/deploy/caddy/Caddyfile` vào Caddyfile tổng. Caddy tự cấp và gia hạn chứng chỉ công khai khi DNS trỏ tới server, port `80`/`443` mở và chứng chỉ có thể được xác thực.
+
 Nếu dùng Cloudflare/CDN: bật SSL mode Full (strict) hoặc dùng cert origin; DNS-01 có thể cần thay cho HTTP-01 nếu proxy chặn port 80.
 
 ### Cấp TLS (nếu chưa có)
